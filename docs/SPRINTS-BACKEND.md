@@ -11,6 +11,7 @@ base de datos y después la API que la usa.
 - **Sprint 3 — Catálogo e inventario** ✅ (integrado en `develop`)
 - **Sprint 4 — Buscador / comparador** ✅ (rama `feature/searchandpurchase`)
 - **Sprint 5 — Reservas y concurrencia** ✅ (rama `feat/reservations`)
+- **Sprint 6 — Eventos en vivo (SSE)** ✅ (rama `feat/live-events`)
 
 ---
 
@@ -126,13 +127,30 @@ expirar restaura el stock.
 
 ---
 
-## Sprint 6 — Eventos en vivo (SSE)
+## Sprint 6 — Eventos en vivo (SSE) ✅
+
+**Base de datos:** sin cambios (capa API pura).
 
 **API:**
-- `GET /api/events/pharmacy` (stream `text/event-stream`) para el panel de farmacia
-- Publicar `reservation.created` / `reservation.updated` cuando cambien stock o reservas
+- `GET /api/events/pharmacy` (stream `text/event-stream`) para el panel de
+  farmacia, protegido con `requireAuth` + `requireRole('PHARMACY', 'ADMIN')`.
+  `PHARMACY` recibe los eventos de su propia farmacia (del JWT); `ADMIN` debe
+  indicar `?pharmacyId=`.
+- Bus de eventos en memoria por `pharmacyId` (`src/events/hub.ts`), con
+  `subscribe` / `publish` / `unsubscribe` y entrega aislada por farmacia.
+- Eventos publicados desde los flujos existentes:
+  - `reservation.created` → `POST /api/reservations/groups`
+  - `reservation.updated` → pickup, cancelación y job de expiración
+  - `inventory.updated` → `PUT /api/inventory`
+- Helpers SSE (`src/events/sse.ts`): cabeceras `text/event-stream`, escritura de
+  eventos y keepalive (`: ping`, configurable con `SSE_HEARTBEAT_MS`, por defecto
+  20 s) con limpieza al desconectar.
+- La conexión se mantiene viva; al cerrar el cliente se desuscribe y se detiene
+  el heartbeat (sin fugas).
 
-**Criterio de hecho:** el panel de farmacia ve cambios sin recargar.
+**Criterio de hecho:** ✅ verificado — el panel de farmacia recibe los cambios
+de reservas y stock sin recargar; los eventos se limitan a la farmacia correcta
+y desconectar limpia el suscriptor.
 
 ---
 

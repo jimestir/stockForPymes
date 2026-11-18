@@ -5,6 +5,7 @@ import type {
   ReservationStatus
 } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { eventHub } from '../events/hub.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { deriveGroupStatus, isActive } from '../reservations/status.js';
@@ -286,7 +287,15 @@ reservationsRouter.post(
         });
       });
 
-      res.status(201).json(toGroup(group));
+      const created = toGroup(group);
+      eventHub.publish({
+        type: 'reservation.created',
+        pharmacyId: created.pharmacyId,
+        timestamp: new Date().toISOString(),
+        data: { groupId: created.id, status: created.status }
+      });
+
+      res.status(201).json(created);
     } catch (error) {
       const code = (error as { code?: string }).code;
       if (code === 'NOT_FOUND') {
@@ -397,7 +406,15 @@ reservationsRouter.post(
         return refreshGroupStatus(tx, existing.id);
       });
 
-      res.json(toGroup(group));
+      const updated = toGroup(group);
+      eventHub.publish({
+        type: 'reservation.updated',
+        pharmacyId: updated.pharmacyId,
+        timestamp: new Date().toISOString(),
+        data: { groupId: updated.id, status: updated.status }
+      });
+
+      res.json(updated);
     } catch (error) {
       const code = (error as { code?: string }).code;
       if (code === 'NOT_FOUND') {
@@ -487,7 +504,15 @@ reservationsRouter.post(
         return refreshGroupStatus(tx, existing.id);
       });
 
-      res.json(toGroup(group));
+      const updated = toGroup(group);
+      eventHub.publish({
+        type: 'reservation.updated',
+        pharmacyId: updated.pharmacyId,
+        timestamp: new Date().toISOString(),
+        data: { groupId: updated.id, status: updated.status }
+      });
+
+      res.json(updated);
     } catch (error) {
       const code = (error as { code?: string }).code;
       if (code === 'NOT_FOUND') {

@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { eventHub } from '../events/hub.js';
 import { deriveGroupStatus } from '../reservations/status.js';
 
 type InventoryLockRow = {
@@ -108,6 +109,12 @@ export async function expireReservationsOnce(): Promise<number> {
 
       if (updated) {
         expiredGroups += 1;
+        eventHub.publish({
+          type: 'reservation.updated',
+          pharmacyId: updated.pharmacyId,
+          timestamp: new Date().toISOString(),
+          data: { groupId: updated.id, status: updated.status }
+        });
       }
     } catch (error) {
       console.error('expireReservations group error:', group.id, error);

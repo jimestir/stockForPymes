@@ -1,7 +1,9 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import { eventHub, type EventHub } from './events/hub.js';
 import { authRouter } from './routes/auth.js';
+import { createEventsRouter } from './routes/events.js';
 import { inventoryRouter } from './routes/inventory.js';
 import { pharmaciesRouter } from './routes/pharmacies.js';
 import { productsRouter } from './routes/products.js';
@@ -14,6 +16,7 @@ import { env } from './config/env.js';
 
 export interface AppDependencies {
   searchRepository?: SearchRepository;
+  eventHub?: EventHub;
 }
 
 export function createApp(dependencies: AppDependencies = {}) {
@@ -39,6 +42,7 @@ export function createApp(dependencies: AppDependencies = {}) {
   app.use('/api/inventory', inventoryRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/reservations', reservationsRouter);
+  app.use('/api/events', createEventsRouter(dependencies.eventHub ?? eventHub));
   app.use(
     '/api/search',
     createSearchRouter(dependencies.searchRepository ?? prismaSearchRepository)
