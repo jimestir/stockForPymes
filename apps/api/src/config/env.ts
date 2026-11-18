@@ -15,6 +15,8 @@ const envSchema = z.object({
     .default(15 * 60 * 1000),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
 
+  SSE_HEARTBEAT_MS: z.coerce.number().int().positive().default(20_000),
+
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),

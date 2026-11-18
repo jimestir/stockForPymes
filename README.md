@@ -104,6 +104,9 @@ CORS_ORIGIN=http://localhost:5173
 # Rate limiting (opcional, tienen defaults)
 # AUTH_RATE_LIMIT_WINDOW_MS=900000
 # AUTH_RATE_LIMIT_MAX=10
+
+# SSE (opcional, tiene default)
+# SSE_HEARTBEAT_MS=20000
 ```
 
 `DATABASE_URL` debe coincidir con las credenciales y el puerto definidos para PostgreSQL.
@@ -197,6 +200,7 @@ Base de la API:
 | GET | `/api/reservations/groups` | Lista reservas del cliente, farmacia o admin |
 | POST | `/api/reservations/groups/:id/pickup` | Recogida total o parcial (rol `PHARMACY` o `ADMIN`) |
 | POST | `/api/reservations/groups/:id/cancel` | Cancela líneas o el grupo completo y restaura stock |
+| GET | `/api/events/pharmacy` | Stream SSE de eventos en vivo de una farmacia (rol `PHARMACY` o `ADMIN`) |
 
 ### Autenticación
 
@@ -378,6 +382,33 @@ curl -X POST http://localhost:3000/api/reservations/groups/<id>/cancel \
 ```
 
 También se puede cancelar por líneas con `{ "itemIds": ["<item-id>"] }`.
+
+### Eventos en vivo (SSE)
+
+`GET /api/events/pharmacy` abre un stream **Server-Sent Events**
+(`text/event-stream`) para que el panel de farmacia reciba cambios sin recargar.
+Está protegido: un usuario `PHARMACY` recibe los eventos de su propia farmacia y
+un `ADMIN` debe indicar `?pharmacyId=`.
+
+Eventos que se publican:
+
+| Evento | Cuándo |
+|---|---|
+| `reservation.created` | Al crear un grupo de reserva |
+| `reservation.updated` | Al recoger, cancelar o expirar una reserva |
+| `inventory.updated` | Al cambiar el stock o el precio de un producto |
+
+Cada evento se entrega como una línea `event:` seguida del JSON en `data:`:
+
+```text
+event: reservation.created
+data: {"type":"reservation.created","pharmacyId":"...","timestamp":"...","data":{"groupId":"...","status":"CONFIRMED"}}
+```
+
+La conexión se mantiene viva con un comentario `: ping` periódico (intervalo
+configurable con `SSE_HEARTBEAT_MS`, por defecto 20 s). Como el `EventSource`
+nativo del navegador no permite cabeceras `Authorization`, el frontend deberá
+consumir este endpoint con `fetch` + stream (o un cliente que soporte cabeceras).
 
 ## Estrategia de pruebas
 
