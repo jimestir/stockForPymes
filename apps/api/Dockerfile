@@ -2,6 +2,9 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# Prisma necesita OpenSSL en runtime para conectar con PostgreSQL.
+RUN apk add --no-cache openssl
+
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 
@@ -15,6 +18,9 @@ RUN npm run build -w @stock-pymes/api
 FROM node:20-alpine
 
 WORKDIR /app
+
+# Prisma necesita OpenSSL en runtime para conectar con PostgreSQL.
+RUN apk add --no-cache openssl
 
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
