@@ -22,7 +22,7 @@ const baseFilters: SearchFilters = {
 const databaseRow = {
   stock: 7,
   price: 4.5,
-  product: { id: 'product-1', name: 'Paracetamol 500 mg' },
+  product: { id: 'product-1', name: 'Paracetamol 500 mg', ean: '8412345678901' },
   pharmacy: {
     id: 'pharmacy-1',
     name: 'Farmacia Central',
@@ -46,6 +46,7 @@ describe('prismaSearchRepository', () => {
       {
         productId: 'product-1',
         productName: 'Paracetamol 500 mg',
+        productEan: '8412345678901',
         pharmacyId: 'pharmacy-1',
         pharmacyName: 'Farmacia Central',
         cp: '28001',
