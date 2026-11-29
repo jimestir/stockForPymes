@@ -43,7 +43,7 @@ export const prismaSearchRepository: SearchRepository = {
         stock: true,
         price: true,
         product: {
-          select: { id: true, name: true }
+          select: { id: true, name: true, ean: true }
         },
         pharmacy: {
           select: { id: true, name: true, cp: true, lat: true, lng: true }
@@ -63,6 +63,7 @@ export const prismaSearchRepository: SearchRepository = {
     return rows.map((row) => ({
       productId: row.product.id,
       productName: row.product.name,
+      productEan: row.product.ean,
       pharmacyId: row.pharmacy.id,
       pharmacyName: row.pharmacy.name,
       cp: row.pharmacy.cp,
