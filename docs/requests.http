@@ -111,3 +111,26 @@ Content-Type: application/json
 ### 12. Inventario con CLIENT (esperado 403)
 GET {{baseUrl}}/inventory
 Authorization: Bearer {{loginClient.response.body.token}}
+
+### 13. Detalle de farmacia
+# @name detalleFarmacia
+GET {{baseUrl}}/pharmacies/{{crearFarmacia.response.body.id}}
+
+### 14. Aprobar farmacia (ADMIN)
+PATCH {{baseUrl}}/pharmacies/{{crearFarmacia.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "status": "APPROVED"
+}
+
+### 15. Listar farmacias pendientes (ADMIN)
+GET {{baseUrl}}/pharmacies?status=PENDING
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 16. Buscar producto por EAN
+GET {{baseUrl}}/products?ean=8412345678901
+
+### 17. Buscar comparador por nombre
+GET {{baseUrl}}/search?q=paracetamol&cp=28001&sort=price_asc&limit=10

@@ -152,6 +152,12 @@ paths:
       tags: [Pharmacies]
       summary: Lista las farmacias
       operationId: listPharmacies
+      parameters:
+        - name: status
+          in: query
+          description: Filtra farmacias por estado (ADMIN).
+          schema:
+            $ref: '#/components/schemas/PharmacyStatus'
       responses:
         '200':
           description: Farmacias ordenadas por nombre.
@@ -161,6 +167,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Pharmacy'
+        '400':
+          description: Estado inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           description: Error inesperado.
           content:
@@ -211,6 +223,100 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/pharmacies/{id}:
+    get:
+      tags: [Pharmacies]
+      summary: Obtiene una farmacia por id
+      operationId: getPharmacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Farmacia encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pharmacy'
+        '400':
+          description: id inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Farmacia no encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags: [Pharmacies]
+      summary: Actualiza una farmacia
+      description: Requiere rol ADMIN. Permite modificar datos básicos y el estado de aprobación.
+      operationId: updatePharmacy
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PharmacyUpdateRequest'
+      responses:
+        '200':
+          description: Farmacia actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pharmacy'
+        '400':
+          description: Datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Token ausente, inválido o expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol ADMIN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Farmacia no encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/products:
     get:
       tags: [Products]
@@ -220,6 +326,11 @@ paths:
         - name: q
           in: query
           description: Texto a buscar en el nombre; no distingue mayúsculas.
+          schema:
+            type: string
+        - name: ean
+          in: query
+          description: Código de barras EAN-13 exacto.
           schema:
             type: string
         - name: categoryId
@@ -808,9 +919,12 @@ components:
         password:
           type: string
           minLength: 1
+    PharmacyStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED]
     Pharmacy:
       type: object
-      required: [id, name, address, cp, createdAt, updatedAt]
+      required: [id, name, address, cp, status, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -830,6 +944,8 @@ components:
         phone:
           type: string
           nullable: true
+        status:
+          $ref: '#/components/schemas/PharmacyStatus'
         createdAt:
           type: string
           format: date-time
@@ -855,6 +971,28 @@ components:
           type: number
         phone:
           type: string
+        status:
+          $ref: '#/components/schemas/PharmacyStatus'
+    PharmacyUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        address:
+          type: string
+          minLength: 1
+        cp:
+          type: string
+          minLength: 1
+        lat:
+          type: number
+        lng:
+          type: number
+        phone:
+          type: string
+        status:
+          $ref: '#/components/schemas/PharmacyStatus'
     Product:
       type: object
       required: [id, name, description, categoryId]
@@ -867,6 +1005,10 @@ components:
         description:
           type: string
           nullable: true
+        ean:
+          type: string
+          nullable: true
+          description: Código de barras EAN-13 (opcional pero único).
         categoryId:
           type: string
           format: uuid
@@ -913,13 +1055,17 @@ components:
     SearchResultRow:
       type: object
       required:
-        [productId, productName, pharmacyId, pharmacyName, cp, stock, price, lat, lng]
+        [productId, productName, productEan, pharmacyId, pharmacyName, cp, stock, price, lat, lng]
       properties:
         productId:
           type: string
           format: uuid
         productName:
           type: string
+        productEan:
+          type: string
+          nullable: true
+          description: Código de barras EAN-13 del producto.
         pharmacyId:
           type: string
           format: uuid
