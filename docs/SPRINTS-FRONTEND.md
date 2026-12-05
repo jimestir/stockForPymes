@@ -3,6 +3,14 @@
 Continuación del plan backend. El frontend se construye **después** de que existan
 los endpoints que consume. Stack: **React + Vite + TypeScript + React Router**.
 
+## Estado actual
+
+- **Sprint 9 — Fundaciones y autenticación** ✅ (registro/login con sesión
+  persistente vía `GET /api/auth/me`, `ProtectedRoute` por rol y `Layout` con
+  navegación según rol. El tema/diseño base ya es el definitivo: topbar sticky,
+  cards, botones, tablas y badges en `apps/web/src/index.css`).
+- **Sprints 10–14** ⏳ pendientes.
+
 ## Requisitos previos
 
 - Backend con auth, catálogo, inventario, búsqueda, reservas y eventos (Sprints 2–6).
@@ -42,7 +50,7 @@ apps/web/
 
 ---
 
-## Sprint 9 — Fundaciones y autenticación
+## Sprint 9 — Fundaciones y autenticación ✅
 
 **Objetivo:** app navegable con login/registro y sesión persistente.
 
@@ -55,10 +63,15 @@ apps/web/
 - Páginas `LoginPage` y `RegisterPage` conectadas a `POST /api/auth/login` y `/register`.
 - `Layout` con navegación según rol; `ProtectedRoute` por rol.
 - Configurar CORS en backend para el origen del frontend.
+- Tema/diseño base definitivo en `apps/web/src/index.css` (variables CSS, topbar
+  sticky, cards, botones, tablas, badges, alertas y responsive), con `Layout`,
+  `HomePage`, `LoginPage` y `RegisterPage` ya maquetados con esas clases.
 
 **API usada:** `POST /api/auth/register`, `POST /api/auth/login`.
 
-**Criterio de hecho:** registro y login funcionan; al recargar se mantiene la sesión; las rutas protegidas redirigen a login.
+**Criterio de hecho:** ✅ verificado — registro y login funcionan; al recargar se
+mantiene la sesión; las rutas protegidas redirigen a login; `npm run build` y
+`npm run lint` en `apps/web` sin errores.
 
 ---
 
