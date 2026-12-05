@@ -12,41 +12,49 @@ const PRODUCTS = [
   {
     name: 'Paracetamol 500 mg',
     description: 'Analgésico y antipirético',
+    ean: '8412345678901',
     category: 'Analgésicos'
   },
   {
     name: 'Ibuprofeno 400 mg',
     description: 'Antiinflamatorio no esteroideo',
+    ean: '8412345678918',
     category: 'Analgésicos'
   },
   {
     name: 'Amoxicilina 500 mg',
     description: 'Antibiótico de amplio espectro',
+    ean: '8412345678925',
     category: 'Antibióticos'
   },
   {
     name: 'Azitromicina 500 mg',
     description: 'Antibiótico macrólido',
+    ean: '8412345678932',
     category: 'Antibióticos'
   },
   {
     name: 'Omeprazol 20 mg',
     description: 'Inhibidor de la bomba de protones',
+    ean: '8412345678949',
     category: 'Digestivo'
   },
   {
     name: 'Salbutamol 100 mcg',
     description: 'Broncodilatador en aerosol',
+    ean: '8412345678956',
     category: 'Digestivo'
   },
   {
     name: 'Hidrocortisona crema 1%',
     description: 'Corticoide tópico',
+    ean: '8412345678963',
     category: 'Dermatología'
   },
   {
     name: 'Protector solar SPF 50',
     description: 'Fotoprotector de amplio espectro',
+    ean: '8412345678970',
     category: 'Dermatología'
   }
 ];
@@ -158,6 +166,7 @@ async function main() {
         data: {
           name: item.name,
           description: item.description,
+          ean: item.ean,
           categoryId: categoryIds.get(item.category)
         }
       }));
@@ -170,7 +179,11 @@ async function main() {
     const existing = await prisma.pharmacy.findFirst({
       where: { name: item.name }
     });
-    const pharmacy = existing ?? (await prisma.pharmacy.create({ data: item }));
+    const pharmacy =
+      existing ??
+      (await prisma.pharmacy.create({
+        data: { ...item, status: 'APPROVED' as const }
+      }));
     pharmacyIds.set(item.name, pharmacy.id);
   }
 

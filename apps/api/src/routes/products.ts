@@ -8,15 +8,18 @@ const productSelect = {
   id: true,
   name: true,
   description: true,
+  ean: true,
   categoryId: true
 } as const;
 
 const uuidSchema = z.uuid();
 
-// Endpoint GET(/) -> Lita y Filtra los productos
+// Endpoint GET(/) -> Lista y filtra los productos
 productsRouter.get('/', async (req, res) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : undefined;
+    const ean =
+      typeof req.query.ean === 'string' ? req.query.ean.trim() : undefined;
     const categoryId =
       typeof req.query.categoryId === 'string'
         ? req.query.categoryId.trim()
@@ -31,6 +34,7 @@ productsRouter.get('/', async (req, res) => {
       where: {
         AND: [
           q ? { name: { contains: q, mode: 'insensitive' } } : {},
+          ean ? { ean } : {},
           categoryId ? { categoryId } : {}
         ]
       },

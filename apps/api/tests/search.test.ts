@@ -15,6 +15,7 @@ const results: SearchResultRow[] = [
   {
     productId: '33333333-3333-4333-8333-333333333333',
     productName: 'Paracetamol 500 mg',
+    productEan: '8412345678901',
     pharmacyId,
     pharmacyName: 'Farmacia Central',
     cp: '28001',

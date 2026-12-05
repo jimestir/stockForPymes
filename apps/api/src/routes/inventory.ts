@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { eventHub } from '../events/hub.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import {
@@ -141,7 +142,19 @@ inventoryRouter.put(
         select: inventorySelect
       });
 
-      res.json(toInventoryItem(row));
+      const updated = toInventoryItem(row);
+      eventHub.publish({
+        type: 'inventory.updated',
+        pharmacyId: updated.pharmacyId,
+        timestamp: new Date().toISOString(),
+        data: {
+          productId: updated.productId,
+          stock: updated.stock,
+          price: updated.price
+        }
+      });
+
+      res.json(updated);
     } catch (error) {
       console.error('upsertInventory error:', error);
       res.status(500).json({ error: 'Internal server error' });

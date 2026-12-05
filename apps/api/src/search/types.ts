@@ -13,6 +13,7 @@ export interface SearchFilters {
 export interface SearchResultRow {
   productId: string;
   productName: string;
+  productEan: string | null;
   pharmacyId: string;
   pharmacyName: string;
   cp: string;
