@@ -2,7 +2,7 @@
 
 Plataforma **ROPO** (*Research Online, Purchase Offline*) de stock y reservas para farmacias locales. La idea es que un cliente pueda consultar online la disponibilidad de productos en las farmacias de su zona, reservarlos y luego recogerlos y pagarlos físicamente en la farmacia.
 
-Este repositorio es un **monorepo** gestionado con *npm workspaces* que contiene la API REST (backend), con los sprints 0–8 completados (ver `docs/SPRINTS-BACKEND.md`). El desarrollo del frontend está pendiente (plan en `docs/SPRINTS-FRONTEND.md`).
+Este repositorio es un **monorepo** gestionado con *npm workspaces* con la API REST (backend, sprints 0–8 completados —ver `docs/SPRINTS-BACKEND.md`) y el frontend `apps/web` (React + Vite) en curso: el Sprint 9 (registro, login y sesión persistente) está completado y los sprints 10–14 quedan pendientes (plan en `docs/SPRINTS-FRONTEND.md`).
 
 ## Introducción
 
@@ -20,6 +20,7 @@ La API expone la gestión de **farmacias** (alta, listado, detalle y aprobación
 |---|---|
 | Lenguaje | TypeScript |
 | Runtime | Node.js |
+| Frontend | React 19 + Vite + React Router |
 | API | Express 5 |
 | Validación | Zod |
 | ORM | Prisma |
@@ -44,6 +45,8 @@ stockForPymes/
 │   │       ├── middleware/      # Middlewares de validación y autenticación
 │   │       ├── routes/          # Rutas HTTP
 │   │       └── schemas/         # Esquemas Zod
+│   └── web/                     # Frontend (React + Vite + React Router)
+│       └── src/                 # main.tsx, App.tsx, lib/, context/, components/, pages/
 ├── docker-compose.yml           # PostgreSQL para desarrollo
 ├── docs/
 │   ├── requests.http            # Pruebas de endpoints (REST Client)
@@ -52,8 +55,9 @@ stockForPymes/
 └── tsconfig.base.json           # Configuración TypeScript compartida
 ```
 
-> El frontend (`apps/web`) todavía no existe; su plan por sprints está en
-> `docs/SPRINTS-FRONTEND.md`.
+> `apps/web` es el frontend (React + Vite + TypeScript + React Router). El Sprint 9
+> (registro, login y sesión persistente) está completado; los sprints 10–14 están
+> pendientes (`docs/SPRINTS-FRONTEND.md`).
 
 ## Requisitos previos
 
@@ -179,6 +183,20 @@ Respuesta esperada:
 El repositorio incluye `docs/requests.http`, un archivo de pruebas de los
 endpoints. Se usa con la extensión **REST Client** de VS Code; los pasos están
 en [Prueba de endpoints con VS Code](#prueba-de-endpoints-con-vs-code).
+
+### 8. Arrancar el frontend en desarrollo
+
+Configura `VITE_API_URL` en `apps/web/.env` (por defecto `http://localhost:3000`)
+y arranca el frontend desde la raíz del monorepo:
+
+```bash
+npm run dev:web
+```
+
+La app estará disponible en `http://localhost:5173` (el backend ya admite ese
+origen vía `CORS_ORIGIN`). Al registrarte o iniciar sesión, la sesión persiste al
+recargar la página: el JWT se guarda en `localStorage` y se valida con
+`GET /api/auth/me`.
 
 ## Endpoints de la API
 
@@ -510,6 +528,7 @@ En la raíz del monorepo:
 | Script | Descripción |
 |---|---|
 | `npm run dev:api` | Ejecuta la API en modo desarrollo (watch). |
+| `npm run dev:web` | Ejecuta el frontend (Vite) en modo desarrollo. |
 | `npm test` | Ejecuta las pruebas automatizadas del API con Vitest. |
 | `npm run db:up` | Levanta PostgreSQL con Docker Compose. |
 | `npm run db:down` | Detiene los servicios de Docker Compose. |
