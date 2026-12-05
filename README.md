@@ -2,7 +2,7 @@
 
 Plataforma **ROPO** (*Research Online, Purchase Offline*) de stock y reservas para farmacias locales. La idea es que un cliente pueda consultar online la disponibilidad de productos en las farmacias de su zona, reservarlos y luego recogerlos y pagarlos físicamente en la farmacia.
 
-Este repositorio es un **monorepo** gestionado con *npm workspaces* que, por ahora, contiene la API REST (backend). El desarrollo del frontend está pendiente.
+Este repositorio es un **monorepo** gestionado con *npm workspaces* que contiene la API REST (backend), con los sprints 0–8 completados (ver `docs/SPRINTS-BACKEND.md`). El desarrollo del frontend está pendiente (plan en `docs/SPRINTS-FRONTEND.md`).
 
 ## Introducción
 
@@ -12,7 +12,7 @@ El objetivo del proyecto es digitalizar el stock de pequeñas y medianas farmaci
 2. Reservar el producto online.
 3. Recogerlo y pagarlo en la propia farmacia.
 
-La API expone actualmente la gestión de **farmacias** (alta y listado) y la **autenticación de usuarios** con roles (`CLIENT`, `PHARMACY` y `ADMIN`).
+La API expone la gestión de **farmacias** (alta, listado, detalle y aprobación por estado), el **catálogo de productos**, el **inventario** por farmacia, el **buscador/comparador de precios**, las **reservas** con control de concurrencia, los **eventos en vivo (SSE)** y la **autenticación** de usuarios con roles (`CLIENT`, `PHARMACY` y `ADMIN`).
 
 ## Stack tecnológico
 
@@ -44,7 +44,6 @@ stockForPymes/
 │   │       ├── middleware/      # Middlewares de validación y autenticación
 │   │       ├── routes/          # Rutas HTTP
 │   │       └── schemas/         # Esquemas Zod
-│   └── web/                     # Frontend (pendiente)
 ├── docker-compose.yml           # PostgreSQL para desarrollo
 ├── docs/
 │   ├── requests.http            # Pruebas de endpoints (REST Client)
@@ -52,6 +51,9 @@ stockForPymes/
 ├── package.json                 # Workspaces y scripts raíz
 └── tsconfig.base.json           # Configuración TypeScript compartida
 ```
+
+> El frontend (`apps/web`) todavía no existe; su plan por sprints está en
+> `docs/SPRINTS-FRONTEND.md`.
 
 ## Requisitos previos
 
@@ -190,9 +192,11 @@ Base de la API:
 | POST | `/api/auth/register` | Registro de usuario (`CLIENT` o `PHARMACY`) |
 | POST | `/api/auth/login` | Login y emisión del JWT |
 | GET | `/api/auth/me` | Usuario autenticado (requiere `Bearer`) |
-| GET | `/api/pharmacies` | Obtiene el listado de farmacias |
+| GET | `/api/pharmacies` | Listado de farmacias (filtro opcional `?status=PENDING|APPROVED|REJECTED`) |
+| GET | `/api/pharmacies/:id` | Detalle de una farmacia |
 | POST | `/api/pharmacies` | Registra una nueva farmacia (requiere rol `ADMIN`) |
-| GET | `/api/products` | Catálogo de productos (filtros `q` y `categoryId`) |
+| PATCH | `/api/pharmacies/:id` | Actualiza una farmacia, p. ej. su `status` (requiere rol `ADMIN`) |
+| GET | `/api/products` | Catálogo de productos (filtros `q`, `ean` y `categoryId`) |
 | GET | `/api/inventory` | Inventario de la farmacia autenticada (rol `PHARMACY` o `ADMIN`) |
 | PUT | `/api/inventory` | Crea o actualiza stock y precio (rol `PHARMACY`) |
 | GET | `/api/search` | Buscador comparador de precios y stock (filtros `q`, `cp`, `pharmacyId`, `categoryId`, `sort`, `limit`, `offset`) |
@@ -319,6 +323,7 @@ Respuesta:
   {
     "productId": "33333333-3333-4333-8333-333333333333",
     "productName": "Paracetamol 500 mg",
+    "productEan": "8412345678905",
     "pharmacyId": "11111111-1111-4111-8111-111111111111",
     "pharmacyName": "Farmacia Central",
     "cp": "28001",
@@ -443,10 +448,14 @@ Para ejecutarlas en modo watch desde `apps/api`:
 npm run test:watch -w @stock-pymes/api
 ```
 
-Las pruebas cubren el contrato HTTP del buscador (filtros, orden, paginación,
-UUID inválidos y errores), el montaje real de la ruta en la aplicación y el
-mapeo del adaptador Prisma. No necesitan una base de datos levantada porque el
-adaptador se prueba con el cliente Prisma simulado.
+Las pruebas (9 archivos, 64 tests) cubren: health y autenticación (login, 401
+sin token, 403 por rol), farmacias (listado con filtro `status`, detalle,
+creación solo por `ADMIN`, `PATCH` de estado), el contrato HTTP del buscador
+(filtros, orden, paginación, UUID inválidos y errores), el mapeo del adaptador
+Prisma, reservas (409 por stock insuficiente, recogida total/parcial,
+cancelación y restauración de stock), la expiración por TTL del job, los
+eventos SSE y el montaje de rutas con su fallback 404. No necesitan una base
+de datos levantada porque Prisma se simula en los tests.
 
 ## Tipos de pruebas previstos
 
@@ -475,7 +484,7 @@ Los siguientes casos servirán como base para el banco de pruebas. Los resultado
 | CP09 | Acceder a `/api/auth/me` sin token. | Respuesta HTTP 401. |
 | CP10 | Crear una farmacia con un rol distinto de `ADMIN`. | Respuesta HTTP 403. |
 
-**Nota:** estos son casos previstos, no resultados de pruebas ya ejecutadas. Los resultados reales y las evidencias se incorporarán durante la fase de ejecución.
+**Nota:** la mayoría de estos casos tienen cobertura automatizada en `apps/api/tests/` (ejecuta `npm test`: 9 archivos / 64 tests pasando) y se pueden reproducir manualmente con `docs/requests.http`. Los resultados formales de la fase de ejecución (QA) se registrarán aparte.
 
 ### Prueba de endpoints con VS Code
 
@@ -505,7 +514,8 @@ En la raíz del monorepo:
 | `npm run db:up` | Levanta PostgreSQL con Docker Compose. |
 | `npm run db:down` | Detiene los servicios de Docker Compose. |
 | `npm run db:logs` | Muestra los registros de PostgreSQL. |
-| `npm run db:migrate` | Aplica las migraciones de Prisma. |
+| `npm run db:migrate` | Aplica las migraciones de Prisma en desarrollo. |
+| `npm run db:deploy` | Aplica las migraciones en producción (`prisma migrate deploy`). |
 | `npm run db:admin` | Crea o promociona el usuario administrador. |
 | `npm run db:seed` | Carga categorías, productos, farmacias e inventario de demo. |
 
@@ -521,6 +531,22 @@ En `apps/api`:
 | `npm run test:watch` | Ejecuta las pruebas en modo watch. |
 | `npm run clean` | Elimina la carpeta `dist/`. |
 | `npm run db:seed` | Carga los datos de demo. |
+
+## Despliegue en producción
+
+El backend está preparado para desplegarse en [Render](https://render.com):
+
+- `render.yaml` define el Blueprint: servicio web `stock-for-pymes-api` (runtime
+  Docker, healthcheck en `/api/health`) y base de datos PostgreSQL
+  `stock-for-pymes-db`.
+- Al arrancar, el contenedor ejecuta `prisma migrate deploy` antes de servir
+  tráfico; si una migración falla, la API no inicia.
+- `docs/DEPLOY.md` describe el procedimiento manual: crear el Blueprint en
+  Render, fijar `CORS_ORIGIN` con la URL del frontend y verificar
+  `curl https://<api-url>/api/health`.
+
+El despliegue efectivo en la plataforma es un paso manual pendiente. El
+frontend en Vercel se desplegará cuando exista `apps/web`.
 
 ## Modelo de datos
 
@@ -539,6 +565,7 @@ Representa las farmacias registradas en la plataforma.
 | `lat` | Latitud (opcional). |
 | `lng` | Longitud (opcional). |
 | `phone` | Teléfono (opcional). |
+| `status` | Estado de la farmacia: `PENDING`, `APPROVED` o `REJECTED` (por defecto `PENDING`). Lo cambia un `ADMIN` con `PATCH /api/pharmacies/:id`. |
 | `createdAt` | Fecha de creación. |
 | `updatedAt` | Fecha de actualización. |
 
@@ -579,6 +606,7 @@ Catálogo global de productos. No guarda stock: el stock vive por farmacia.
 | `id` | Identificador UUID. |
 | `name` | Nombre del producto. |
 | `description` | Descripción (opcional). |
+| `ean` | Código EAN del producto (opcional, único). Buscable con `GET /api/products?ean=`. |
 | `categoryId` | Categoría asociada (opcional). |
 | `createdAt` | Fecha de creación. |
 | `updatedAt` | Fecha de actualización. |
