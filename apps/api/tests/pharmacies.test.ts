@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn()
-    }
+    },
+    user: { create: vi.fn() }
   }
 }));
 
@@ -52,6 +53,7 @@ beforeEach(() => {
   mocks.prisma.pharmacy.findUnique.mockReset();
   mocks.prisma.pharmacy.create.mockReset();
   mocks.prisma.pharmacy.update.mockReset();
+  mocks.prisma.user.create.mockReset();
 });
 
 afterEach(() => {
@@ -192,5 +194,82 @@ describe('PATCH /api/pharmacies/:id', () => {
       .send({ status: 'APPROVED' });
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe('POST /api/pharmacies/:id/users', () => {
+  const newUser = {
+    email: 'Ana.Martin@FarmaciaCentral.es',
+    password: 'Farmacia2026',
+    name: 'Ana Martín'
+  };
+
+  it('creates a pharmacy account linked to the pharmacy as admin', async () => {
+    mocks.prisma.pharmacy.findUnique.mockResolvedValue({ id: pharmacyRow.id });
+    mocks.prisma.user.create.mockResolvedValue({
+      id: '33333333-3333-4333-8333-333333333333',
+      email: 'ana.martin@farmaciacentral.es',
+      name: 'Ana Martín',
+      role: 'PHARMACY',
+      pharmacyId: pharmacyRow.id
+    });
+
+    const response = await request(createTestApp())
+      .post(`/api/pharmacies/${pharmacyRow.id}/users`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(newUser);
+
+    expect(response.status).toBe(201);
+    expect(response.body.user).toMatchObject({ role: 'PHARMACY', pharmacyId: pharmacyRow.id });
+    const data = mocks.prisma.user.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      email: 'ana.martin@farmaciacentral.es',
+      role: 'PHARMACY',
+      pharmacyId: pharmacyRow.id
+    });
+    expect(data.passwordHash).not.toBe(newUser.password);
+  });
+
+  it('rejects non-admin users', async () => {
+    const pharmacyToken = signAccessToken({
+      sub: '44444444-4444-4444-8444-444444444444',
+      email: 'farmacia@example.com',
+      role: 'PHARMACY',
+      pharmacyId: pharmacyRow.id
+    });
+
+    const response = await request(createTestApp())
+      .post(`/api/pharmacies/${pharmacyRow.id}/users`)
+      .set('Authorization', `Bearer ${pharmacyToken}`)
+      .send(newUser);
+
+    expect(response.status).toBe(403);
+    expect(mocks.prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when the pharmacy does not exist', async () => {
+    mocks.prisma.pharmacy.findUnique.mockResolvedValue(null);
+
+    const response = await request(createTestApp())
+      .post(`/api/pharmacies/${pharmacyRow.id}/users`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(newUser);
+
+    expect(response.status).toBe(404);
+    expect(mocks.prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 when the email is already registered', async () => {
+    mocks.prisma.pharmacy.findUnique.mockResolvedValue({ id: pharmacyRow.id });
+    mocks.prisma.user.create.mockRejectedValue(
+      Object.assign(new Error('Unique constraint failed'), { code: 'P2002' })
+    );
+
+    const response = await request(createTestApp())
+      .post(`/api/pharmacies/${pharmacyRow.id}/users`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(newUser);
+
+    expect(response.status).toBe(409);
   });
 });

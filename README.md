@@ -216,13 +216,14 @@ Base de la API:
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/health` | Comprueba el estado del servicio |
-| POST | `/api/auth/register` | Registro de usuario (`CLIENT` o `PHARMACY`) |
+| POST | `/api/auth/register` | Registro público de usuario `CLIENT` |
 | POST | `/api/auth/login` | Login y emisión del JWT |
 | GET | `/api/auth/me` | Usuario autenticado (requiere `Bearer`) |
 | GET | `/api/pharmacies` | Listado de farmacias (filtro opcional `?status=PENDING|APPROVED|REJECTED`) |
 | GET | `/api/pharmacies/:id` | Detalle de una farmacia |
 | POST | `/api/pharmacies` | Registra una nueva farmacia (requiere rol `ADMIN`) |
 | PATCH | `/api/pharmacies/:id` | Actualiza una farmacia, p. ej. su `status` (requiere rol `ADMIN`) |
+| POST | `/api/pharmacies/:id/users` | Crea una cuenta `PHARMACY` vinculada a la farmacia (requiere rol `ADMIN`) |
 | GET | `/api/products` | Catálogo de productos (filtros `q`, `ean` y `categoryId`) |
 | GET | `/api/inventory` | Inventario de la farmacia autenticada (rol `PHARMACY` o `ADMIN`) |
 | PUT | `/api/inventory` | Crea o actualiza stock y precio (rol `PHARMACY`) |
@@ -248,7 +249,7 @@ curl -X POST http://localhost:3000/api/auth/register \
   }'
 ```
 
-Para registrarse como `PHARMACY` hay que enviar además el `pharmacyId` de una farmacia existente. El rol `ADMIN` no se puede crear desde el registro.
+El registro público solo crea cuentas `CLIENT`. Las cuentas `PHARMACY` las crea un administrador con `POST /api/pharmacies/:id/users`, para que nadie pueda reclamar una farmacia ajena. El rol `ADMIN` no se puede crear desde el registro.
 
 Login:
 
@@ -613,7 +614,7 @@ Representa a los usuarios de la plataforma.
 | `createdAt` | Fecha de creación. |
 | `updatedAt` | Fecha de actualización. |
 
-La relación entre `User` y `Pharmacy` es opcional: una farmacia puede estar asociada a varios usuarios y un usuario puede no tener farmacia. En el registro, solo el rol `PHARMACY` requiere `pharmacyId`; el rol `ADMIN` se crea mediante el script `db:admin`.
+La relación entre `User` y `Pharmacy` es opcional: una farmacia puede estar asociada a varios usuarios y un usuario puede no tener farmacia. Las cuentas `PHARMACY` (con `pharmacyId`) las crea un administrador mediante `POST /api/pharmacies/:id/users`; el rol `ADMIN` se crea mediante el script `db:admin`.
 
 ### Category
 

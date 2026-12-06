@@ -22,5 +22,13 @@ export const pharmacyUpdateSchema = z.object({
   status: pharmacyStatusSchema.optional()
 });
 
+export const pharmacyUserCreateSchema = z.object({
+  email: z.email(),
+  password: z.string().min(8),
+  name: z.string().min(1).max(120),
+  phone: z.string().min(6).max(30).optional()
+});
+
 export type PharmacyCreateInput = z.infer<typeof pharmacyCreateSchema>;
 export type PharmacyUpdateInput = z.infer<typeof pharmacyUpdateSchema>;
+export type PharmacyUserCreateInput = z.infer<typeof pharmacyUserCreateSchema>;

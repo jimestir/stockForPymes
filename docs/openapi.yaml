@@ -51,10 +51,12 @@ paths:
   /api/auth/register:
     post:
       tags: [Auth]
-      summary: Registra un usuario CLIENT o PHARMACY
+      summary: Registra un usuario CLIENT
       description: >-
-        El rol ADMIN no es autoregistrable. Cuando el rol es PHARMACY,
-        pharmacyId es obligatorio y debe corresponder a una farmacia existente.
+        El registro público solo crea cuentas CLIENT (rol por defecto). Las
+        cuentas PHARMACY las crea un administrador con
+        POST /api/pharmacies/{id}/users, para que nadie pueda reclamar una
+        farmacia ajena. El rol ADMIN se crea con el script db:admin.
       operationId: register
       requestBody:
         required: true
@@ -70,11 +72,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
         '400':
-          description: Datos inválidos o farmacia inexistente.
+          description: Datos inválidos (por ejemplo, pharmacyId enviado con rol CLIENT).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: Se intentó registrar una cuenta PHARMACY (solo la crea un ADMIN).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: El email ya está registrado.
           content:
@@ -307,6 +315,76 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: Farmacia no encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/pharmacies/{id}/users:
+    post:
+      tags: [Pharmacies]
+      summary: Crea una cuenta PHARMACY vinculada a la farmacia (solo ADMIN)
+      description: >-
+        El administrador da de alta al personal de una farmacia ya verificada.
+        La cuenta se crea con rol PHARMACY y el pharmacyId de la ruta.
+      operationId: createPharmacyUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PharmacyUserCreateRequest'
+      responses:
+        '201':
+          description: Cuenta creada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/PublicUser'
+        '400':
+          description: Datos inválidos o id no es un UUID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '401':
+          description: Token ausente, inválido o expirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario no tiene rol ADMIN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Farmacia no encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: El email ya está registrado.
           content:
             application/json:
               schema:
@@ -614,13 +692,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: No hay inventario para la farmacia y producto indicados.
+          description: La farmacia no existe o no hay inventario para la farmacia y producto indicados.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Stock insuficiente.
+          description: >-
+            Stock insuficiente, farmacia no aprobada (PENDING o REJECTED) o
+            producto sujeto a prescripción médica.
           content:
             application/json:
               schema:
@@ -886,7 +966,7 @@ components:
           $ref: '#/components/schemas/PublicUser'
     RegisterRequest:
       type: object
-      required: [email, password, name, role]
+      required: [email, password, name]
       properties:
         email:
           type: string
@@ -905,10 +985,30 @@ components:
         role:
           type: string
           enum: [CLIENT, PHARMACY]
+          default: CLIENT
+          description: PHARMACY se rechaza con 403; esas cuentas las crea un ADMIN.
         pharmacyId:
           type: string
           format: uuid
-          description: Obligatorio cuando role es PHARMACY; prohibido para CLIENT.
+          description: No permitido en el registro público.
+    PharmacyUserCreateRequest:
+      type: object
+      required: [email, password, name]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 30
     LoginRequest:
       type: object
       required: [email, password]
@@ -1009,6 +1109,9 @@ components:
           type: string
           nullable: true
           description: Código de barras EAN-13 (opcional pero único).
+        requiresPrescription:
+          type: boolean
+          description: Medicamento sujeto a prescripción médica; no se puede reservar.
         categoryId:
           type: string
           format: uuid
@@ -1055,7 +1158,7 @@ components:
     SearchResultRow:
       type: object
       required:
-        [productId, productName, productEan, pharmacyId, pharmacyName, cp, stock, price, lat, lng]
+        [productId, productName, productEan, requiresPrescription, pharmacyId, pharmacyName, cp, stock, price, lat, lng]
       properties:
         productId:
           type: string
@@ -1066,6 +1169,9 @@ components:
           type: string
           nullable: true
           description: Código de barras EAN-13 del producto.
+        requiresPrescription:
+          type: boolean
+          description: Si es true, el producto se muestra pero no se puede reservar.
         pharmacyId:
           type: string
           format: uuid

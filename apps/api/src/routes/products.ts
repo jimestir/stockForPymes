@@ -9,6 +9,7 @@ const productSelect = {
   name: true,
   description: true,
   ean: true,
+  requiresPrescription: true,
   categoryId: true
 } as const;
 

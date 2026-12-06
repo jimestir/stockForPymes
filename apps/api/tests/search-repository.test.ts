@@ -22,7 +22,12 @@ const baseFilters: SearchFilters = {
 const databaseRow = {
   stock: 7,
   price: 4.5,
-  product: { id: 'product-1', name: 'Paracetamol 500 mg', ean: '8412345678901' },
+  product: {
+    id: 'product-1',
+    name: 'Paracetamol 500 mg',
+    ean: '8412345678901',
+    requiresPrescription: false
+  },
   pharmacy: {
     id: 'pharmacy-1',
     name: 'Farmacia Central',
@@ -47,6 +52,7 @@ describe('prismaSearchRepository', () => {
         productId: 'product-1',
         productName: 'Paracetamol 500 mg',
         productEan: '8412345678901',
+        requiresPrescription: false,
         pharmacyId: 'pharmacy-1',
         pharmacyName: 'Farmacia Central',
         cp: '28001',
@@ -75,7 +81,7 @@ describe('prismaSearchRepository', () => {
       where: {
         stock: { gte: 0 },
         pharmacyId: '11111111-1111-4111-8111-111111111111',
-        pharmacy: { cp: '28001' },
+        pharmacy: { status: 'APPROVED', cp: '28001' },
         product: {
           name: { contains: 'para', mode: 'insensitive' },
           categoryId: '22222222-2222-4222-8222-222222222222'
@@ -93,14 +99,17 @@ describe('prismaSearchRepository', () => {
     });
   });
 
-  it('uses price ascending and no optional filters by default', async () => {
+  it('only returns approved pharmacies, even without filters', async () => {
     findMany.mockResolvedValue([]);
 
     await prismaSearchRepository.search(baseFilters);
 
     const query = findMany.mock.calls[0][0];
 
-    expect(query.where).toEqual({ stock: { gte: 0 } });
+    expect(query.where).toEqual({
+      stock: { gte: 0 },
+      pharmacy: { status: 'APPROVED' }
+    });
     expect(query.orderBy[0]).toEqual({ price: 'asc' });
     expect(query.skip).toBe(0);
     expect(query.take).toBe(20);

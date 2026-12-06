@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => {
 
   const prisma = {
     $transaction: vi.fn(),
+    pharmacy: { findUnique: vi.fn() },
+    product: { findMany: vi.fn() },
     reservationGroup: { findMany: vi.fn() }
   };
 
@@ -96,6 +98,9 @@ beforeEach(() => {
   mocks.prisma.$transaction.mockImplementation(
     (callback: (client: typeof mocks.tx) => unknown) => callback(mocks.tx)
   );
+  // Default: approved pharmacy and no prescription-only products in the cart.
+  mocks.prisma.pharmacy.findUnique.mockResolvedValue({ status: 'APPROVED' });
+  mocks.prisma.product.findMany.mockResolvedValue([]);
 });
 
 describe('POST /api/reservations/groups', () => {
@@ -149,6 +154,57 @@ describe('POST /api/reservations/groups', () => {
     });
   });
 
+  it('returns 404 when the pharmacy does not exist', async () => {
+    mocks.prisma.pharmacy.findUnique.mockResolvedValue(null);
+
+    const response = await request(createTestApp())
+      .post('/api/reservations/groups')
+      .set('Authorization', `Bearer ${tokenFor('CLIENT')}`)
+      .send({ pharmacyId, items: [{ productId, quantity: 1 }] });
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: 'Pharmacy not found' });
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it.each(['PENDING', 'REJECTED'])(
+    'returns 409 when the pharmacy is %s',
+    async (status) => {
+      mocks.prisma.pharmacy.findUnique.mockResolvedValue({ status });
+
+      const response = await request(createTestApp())
+        .post('/api/reservations/groups')
+        .set('Authorization', `Bearer ${tokenFor('CLIENT')}`)
+        .send({ pharmacyId, items: [{ productId, quantity: 1 }] });
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: 'Pharmacy is not accepting reservations'
+      });
+      expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+    }
+  );
+
+  it('returns 409 for prescription-only products and does not touch stock', async () => {
+    mocks.prisma.product.findMany.mockResolvedValue([{ id: productId }]);
+
+    const response = await request(createTestApp())
+      .post('/api/reservations/groups')
+      .set('Authorization', `Bearer ${tokenFor('CLIENT')}`)
+      .send({ pharmacyId, items: [{ productId, quantity: 1 }] });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: 'Prescription-only products cannot be reserved',
+      productIds: [productId]
+    });
+    expect(mocks.prisma.product.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [productId] }, requiresPrescription: true },
+      select: { id: true }
+    });
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects non-client roles', async () => {
     const response = await request(createTestApp())
       .post('/api/reservations/groups')
@@ -196,6 +252,17 @@ describe('GET /api/reservations/groups', () => {
 });
 
 describe('POST /api/reservations/groups/:id/pickup', () => {
+  it('returns 400 when the group id is not a UUID', async () => {
+    const response = await request(createTestApp())
+      .post('/api/reservations/groups/not-a-uuid/pickup')
+      .set('Authorization', `Bearer ${tokenFor('PHARMACY', { pharmacyId })}`)
+      .send({ all: true });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'id must be a valid UUID' });
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('returns 400 when neither all nor itemIds is provided', async () => {
     const response = await request(createTestApp())
       .post(`/api/reservations/groups/${groupId}/pickup`)
@@ -341,6 +408,17 @@ describe('POST /api/reservations/groups/:id/pickup', () => {
 });
 
 describe('POST /api/reservations/groups/:id/cancel', () => {
+  it('returns 400 when the group id is not a UUID', async () => {
+    const response = await request(createTestApp())
+      .post('/api/reservations/groups/123/cancel')
+      .set('Authorization', `Bearer ${tokenFor('CLIENT')}`)
+      .send({ all: true });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'id must be a valid UUID' });
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('returns 403 when the user is not the owner, pharmacy or admin', async () => {
     mocks.tx.reservationGroup.findUnique.mockResolvedValue({
       id: groupId,

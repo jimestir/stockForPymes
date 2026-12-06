@@ -22,7 +22,8 @@ const mocks = vi.hoisted(() => {
 
   const prisma = {
     $transaction: vi.fn(),
-    product: { findUnique: vi.fn() },
+    pharmacy: { findUnique: vi.fn() },
+    product: { findUnique: vi.fn(), findMany: vi.fn() },
     inventory: { upsert: vi.fn() }
   };
 
@@ -66,6 +67,8 @@ beforeEach(() => {
   mocks.prisma.$transaction.mockImplementation(
     (callback: (tx: typeof mocks.tx) => unknown) => callback(mocks.tx)
   );
+  mocks.prisma.pharmacy.findUnique.mockResolvedValue({ status: 'APPROVED' });
+  mocks.prisma.product.findMany.mockResolvedValue([]);
 });
 
 describe('GET /api/events/pharmacy', () => {
