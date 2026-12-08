@@ -18,6 +18,7 @@ export interface RegisterPayload {
   password: string;
   name: string;
   phone?: string;
-  role: 'CLIENT' | 'PHARMACY';
-  pharmacyId?: string;
+  // El registro público solo crea clientes: las cuentas de farmacia las crea
+  // un administrador (POST /api/pharmacies/:id/users).
+  role: 'CLIENT';
 }

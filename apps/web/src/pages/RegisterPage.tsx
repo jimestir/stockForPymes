@@ -10,8 +10,6 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'CLIENT' | 'PHARMACY'>('CLIENT');
-  const [pharmacyId, setPharmacyId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -32,8 +30,7 @@ export default function RegisterPage() {
         email: email.trim(),
         password,
         ...(phone.trim() ? { phone: phone.trim() } : {}),
-        role,
-        ...(role === 'PHARMACY' ? { pharmacyId: pharmacyId.trim() } : {}),
+        role: 'CLIENT',
       });
       navigate('/');
     } catch (err) {
@@ -92,32 +89,15 @@ export default function RegisterPage() {
             autoComplete="new-password"
           />
         </label>
-        <label>
-          Tipo de cuenta
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as 'CLIENT' | 'PHARMACY')}
-          >
-            <option value="CLIENT">Cliente</option>
-            <option value="PHARMACY">Farmacia</option>
-          </select>
-        </label>
-        {role === 'PHARMACY' && (
-          <label>
-            ID de la farmacia (pharmacyId)
-            <input
-              value={pharmacyId}
-              onChange={(e) => setPharmacyId(e.target.value)}
-              required
-              placeholder="UUID de una farmacia existente"
-            />
-          </label>
-        )}
         <button type="submit" className="btn" disabled={submitting}>
           {submitting ? 'Creando cuenta…' : 'Registrarme'}
         </button>
         <p className="muted">
           ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
+        </p>
+        <p className="muted">
+          ¿Eres una farmacia? Las cuentas de farmacia las crea el administrador
+          de la plataforma tras verificar la farmacia.
         </p>
       </form>
     </div>

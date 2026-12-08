@@ -57,7 +57,8 @@ stockForPymes/
 
 > `apps/web` es el frontend (React + Vite + TypeScript + React Router). El Sprint 9
 > (registro, login y sesión persistente) está completado; los sprints 10–14 están
-> pendientes (`docs/SPRINTS-FRONTEND.md`).
+> pendientes (`docs/SPRINTS-FRONTEND.md`). El formulario de registro solo crea
+> cuentas de cliente: las cuentas de farmacia las crea un administrador.
 
 ## Requisitos previos
 
@@ -197,6 +198,14 @@ La app estará disponible en `http://localhost:5173` (el backend ya admite ese
 origen vía `CORS_ORIGIN`). Al registrarte o iniciar sesión, la sesión persiste al
 recargar la página: el JWT se guarda en `localStorage` y se valida con
 `GET /api/auth/me`.
+
+La página de registro (`/register`) solo crea cuentas `CLIENT` (envía siempre
+`role: "CLIENT"`). No se ofrece el alta de cuentas de farmacia: así nadie puede
+vincularse a una farmacia ajena. Esas cuentas las crea un administrador tras
+verificar la farmacia (endpoint `POST /api/pharmacies/:id/users`, en la rama
+`fix/test-incidents`; su pantalla está prevista en el Sprint 14). Para probar el
+panel de farmacia en local, crea la cuenta con ese endpoint o con
+`docs/requests.http`.
 
 ## Endpoints de la API
 

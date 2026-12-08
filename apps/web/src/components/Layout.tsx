@@ -35,7 +35,7 @@ export default function Layout() {
     <div className="app-shell">
       <header className="topbar">
         <Link to="/" className="brand">
-          Stock for PYMEs
+          Medifinder
         </Link>
         <nav className="nav">
           {user &&

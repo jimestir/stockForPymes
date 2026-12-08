@@ -17,10 +17,9 @@ export default function HomePage() {
       </div>
       <div className="card">
         <p className="muted">
-          Sprint 9 completado: registro, login y sesión persistente (al recargar la
-          página se valida el token con <code>GET /api/auth/me</code>). El buscador y
-          el comparador llegan en el Sprint 10; los enlaces de la barra de navegación
-          se activarán con sus respectivos sprints.
+          Tu sesión se mantiene al recargar la página. Muy pronto podrás buscar
+          productos, comparar precios entre farmacias y reservarlos para recogerlos
+          y pagarlos en la farmacia.
         </p>
       </div>
     </section>
