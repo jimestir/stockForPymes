@@ -53,3 +53,18 @@ export interface PharmacyEvent {
     price?: number;
   };
 }
+
+export type PharmacyStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface Pharmacy {
+  id: string;
+  name: string;
+  address: string;
+  cp: string;
+  lat: number | null;
+  lng: number | null;
+  phone: string | null;
+  status: PharmacyStatus;
+  createdAt: string;
+  updatedAt: string;
+}

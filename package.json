@@ -9,6 +9,8 @@
   "scripts": {
     "dev:api": "npm run dev -w @stock-pymes/api",
     "dev:web": "npm run dev -w @stock-pymes/web",
+    "build:web": "npm run build -w @stock-pymes/web",
+    "lint:web": "npm run lint -w @stock-pymes/web",
     "test": "npm test -w @stock-pymes/api",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
