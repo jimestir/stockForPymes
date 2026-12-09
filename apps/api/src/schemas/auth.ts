@@ -6,17 +6,13 @@ export const registerSchema = z
     password: z.string().min(8),
     name: z.string().min(1).max(120),
     phone: z.string().min(6).max(30).optional(),
-    role: z.enum(['CLIENT', 'PHARMACY']),
+    // PHARMACY is accepted by the schema only to answer with a clear 403:
+    // pharmacy accounts are created by an administrator
+    // (POST /api/pharmacies/:id/users), never through public registration.
+    role: z.enum(['CLIENT', 'PHARMACY']).default('CLIENT'),
     pharmacyId: z.uuid().optional()
   })
   .superRefine((data, ctx) => {
-    if (data.role === 'PHARMACY' && !data.pharmacyId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'pharmacyId is required when role is PHARMACY',
-        path: ['pharmacyId']
-      });
-    }
     if (data.role === 'CLIENT' && data.pharmacyId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

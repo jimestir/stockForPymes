@@ -7,7 +7,7 @@ import type {
 import { prisma } from '../lib/prisma.js';
 import { eventHub } from '../events/hub.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { validateBody } from '../middleware/validate.js';
+import { validateBody, validateUuidParam } from '../middleware/validate.js';
 import { deriveGroupStatus, isActive } from '../reservations/status.js';
 import {
   reservationGroupCancelSchema,
@@ -259,6 +259,39 @@ reservationsRouter.post(
       .sort((a, b) => a.productId.localeCompare(b.productId));
 
     try {
+      // Business rules checked before locking stock: only approved pharmacies
+      // take reservations, and prescription-only medicines are never reservable
+      // (they must be dispensed in person with a prescription, RDL 1/2015).
+      const pharmacy = await prisma.pharmacy.findUnique({
+        where: { id: body.pharmacyId },
+        select: { status: true }
+      });
+      if (!pharmacy) {
+        res.status(404).json({ error: 'Pharmacy not found' });
+        return;
+      }
+      if (pharmacy.status !== 'APPROVED') {
+        res
+          .status(409)
+          .json({ error: 'Pharmacy is not accepting reservations' });
+        return;
+      }
+
+      const prescriptionOnly = await prisma.product.findMany({
+        where: {
+          id: { in: items.map((item) => item.productId) },
+          requiresPrescription: true
+        },
+        select: { id: true }
+      });
+      if (prescriptionOnly.length > 0) {
+        res.status(409).json({
+          error: 'Prescription-only products cannot be reserved',
+          productIds: prescriptionOnly.map((product) => product.id)
+        });
+        return;
+      }
+
       const expiresAt = new Date(Date.now() + RESERVATION_TTL_MS);
 
       const group = await prisma.$transaction(async (tx) => {
@@ -325,6 +358,7 @@ reservationsRouter.post(
   '/groups/:id/pickup',
   requireAuth,
   requireRole('PHARMACY', 'ADMIN'),
+  validateUuidParam('id'),
   validateBody(reservationGroupPickupSchema),
   async (req, res) => {
     const user = req.user!;
@@ -438,6 +472,7 @@ reservationsRouter.post(
 reservationsRouter.post(
   '/groups/:id/cancel',
   requireAuth,
+  validateUuidParam('id'),
   validateBody(reservationGroupCancelSchema),
   async (req, res) => {
     const user = req.user!;

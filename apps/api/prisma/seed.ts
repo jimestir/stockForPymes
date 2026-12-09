@@ -25,13 +25,15 @@ const PRODUCTS = [
     name: 'Amoxicilina 500 mg',
     description: 'Antibiótico de amplio espectro',
     ean: '8412345678925',
-    category: 'Antibióticos'
+    category: 'Antibióticos',
+    requiresPrescription: true
   },
   {
     name: 'Azitromicina 500 mg',
     description: 'Antibiótico macrólido',
     ean: '8412345678932',
-    category: 'Antibióticos'
+    category: 'Antibióticos',
+    requiresPrescription: true
   },
   {
     name: 'Omeprazol 20 mg',
@@ -43,7 +45,8 @@ const PRODUCTS = [
     name: 'Salbutamol 100 mcg',
     description: 'Broncodilatador en aerosol',
     ean: '8412345678956',
-    category: 'Digestivo'
+    category: 'Digestivo',
+    requiresPrescription: true
   },
   {
     name: 'Hidrocortisona crema 1%',
@@ -160,16 +163,21 @@ async function main() {
     const existing = await prisma.product.findFirst({
       where: { name: item.name }
     });
-    const product =
-      existing ??
-      (await prisma.product.create({
-        data: {
-          name: item.name,
-          description: item.description,
-          ean: item.ean,
-          categoryId: categoryIds.get(item.category)
-        }
-      }));
+    const requiresPrescription = 'requiresPrescription' in item && item.requiresPrescription === true;
+    const product = existing
+      ? await prisma.product.update({
+          where: { id: existing.id },
+          data: { requiresPrescription }
+        })
+      : await prisma.product.create({
+          data: {
+            name: item.name,
+            description: item.description,
+            ean: item.ean,
+            requiresPrescription,
+            categoryId: categoryIds.get(item.category)
+          }
+        });
     productIds.set(item.name, product.id);
   }
 

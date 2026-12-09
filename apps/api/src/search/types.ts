@@ -14,6 +14,7 @@ export interface SearchResultRow {
   productId: string;
   productName: string;
   productEan: string | null;
+  requiresPrescription: boolean;
   pharmacyId: string;
   pharmacyName: string;
   cp: string;

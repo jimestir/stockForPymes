@@ -17,9 +17,12 @@ function buildWhere(filters: SearchFilters): Prisma.InventoryWhereInput {
     where.pharmacyId = filters.pharmacyId;
   }
 
-  if (filters.cp) {
-    where.pharmacy = { cp: filters.cp };
-  }
+  // Only approved pharmacies are visible to customers; PENDING or REJECTED
+  // ones can prepare their inventory but must not appear in the comparison.
+  where.pharmacy = {
+    status: 'APPROVED',
+    ...(filters.cp ? { cp: filters.cp } : {})
+  };
 
   if (filters.q || filters.categoryId) {
     where.product = {
@@ -43,7 +46,7 @@ export const prismaSearchRepository: SearchRepository = {
         stock: true,
         price: true,
         product: {
-          select: { id: true, name: true, ean: true }
+          select: { id: true, name: true, ean: true, requiresPrescription: true }
         },
         pharmacy: {
           select: { id: true, name: true, cp: true, lat: true, lng: true }
@@ -64,6 +67,7 @@ export const prismaSearchRepository: SearchRepository = {
       productId: row.product.id,
       productName: row.product.name,
       productEan: row.product.ean,
+      requiresPrescription: row.product.requiresPrescription,
       pharmacyId: row.pharmacy.id,
       pharmacyName: row.pharmacy.name,
       cp: row.pharmacy.cp,
