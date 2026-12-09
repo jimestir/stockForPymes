@@ -1,6 +1,6 @@
 import { getToken } from './auth-storage';
 
-const baseUrl: string = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+export const apiBaseUrl: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
 export class ApiError extends Error {
   readonly status: number;
@@ -31,7 +31,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${baseUrl}${path}`, { ...options, headers });
+  const response = await fetch(`${apiBaseUrl}${path}`, { ...options, headers });
 
   if (!response.ok) {
     let message = `Error ${response.status}`;
