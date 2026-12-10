@@ -10,7 +10,10 @@ los endpoints que consume. Stack: **React + Vite + TypeScript + React Router**.
   navegación según rol. El tema/diseño base ya es el definitivo: topbar sticky,
   cards, botones, tablas y badges en `apps/web/src/index.css`. El registro
   público solo crea cuentas de cliente; las de farmacia las crea el administrador).
-- **Sprint 10 — Home, buscador y comparador** ⏳ pendiente.
+- **Sprint 10 — Home, buscador y comparador** ✅ (buscador y tabla comparativa en
+  `HomePage` pública, filtros por producto/categoría/CP y orden por precio,
+  carrito multi-farmacia con persistencia y `CartPage` mínima; el mapa y la
+  confirmación de reservas quedan para los sprints 11 y 12).
 - **Sprint 11 — Farmacias y mapa** ⏳ pendiente.
 - **Sprint 12 — Carrito y reservas** ⏳ pendiente.
 - **Sprint 13 — Panel de farmacia** ✅ (inventario propio con resaltado de stock
@@ -88,21 +91,32 @@ en efectos).
 
 ---
 
-## Sprint 10 — Home, buscador y comparador
+## Sprint 10 — Home, buscador y comparador ✅
 
 **Objetivo:** buscar productos y comparar precios entre farmacias.
 
-**Tareas:**
-- `HomePage`: barra de búsqueda destacada + filtros (categoría, CP, precio).
-- Tabla comparativa: Producto | Farmacia | Precio | Stock | Acción.
-- Orden por precio (`price_asc` / `price_desc`).
-- Estados de carga / vacío / error.
-- `CartContext`: guardar líneas del carrito; botón "Reservar" añade 1 unidad.
-- Validar que solo `CLIENT` puede añadir; mensaje si no hay sesión.
+**Tareas:** ✅ implementado
+- `HomePage` (`/`, pública): hero, formulario `filters filters-extended`
+  (producto, categoría, CP y orden por precio) y tabla comparativa
+  **Producto | Farmacia | CP | Stock | Precio | Acción**.
+- El filtro de categoría usa los nombres que ahora devuelve `GET /api/products`
+  en `category { id, name }`; no hizo falta un endpoint nuevo.
+- Orden `price_asc` / `price_desc` contra `GET /api/search`.
+- Estados de carga, vacío y error con avisos `alert`.
+- `CartContext` multi-farmacia (`byPharmacy`) con persistencia en `localStorage`
+  (`stockpymes.cart.v1`); el botón "Al carrito" añade 1 unidad.
+- Solo `CLIENT` puede añadir; los productos con receta o sin stock muestran su
+  badge y el botón queda deshabilitado (también se avisa al cerrar sesión).
+- `CartPage` mínima (`/cart`, solo `CLIENT`): líneas agrupadas por farmacia,
+  cantidades acotadas al stock, subtotal y total. La confirmación de la reserva
+  llega en el Sprint 12.
 
 **API usada:** `GET /api/search`, `GET /api/products`.
 
-**Criterio de hecho:** búsqueda con filtros devuelve resultados ordenados; añadir al carrito funciona y persiste en la sesión.
+**Criterio de hecho:** ✅ verificado (2026-12-10) — la búsqueda con filtros
+devuelve filas comparativas ordenadas por precio; el carrito agrupa por farmacia,
+persiste al recargar y solo lo usa `CLIENT`; `npm run build:web` y
+`npm run lint:web` terminan sin errores (quedan avisos de Oxlint).
 
 ---
 

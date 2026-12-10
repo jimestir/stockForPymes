@@ -7,10 +7,24 @@
 3. En otra terminal, arrancar el frontend con `npm run dev:web`.
 4. Abrir `http://localhost:5173`.
 
+## Datos de demo
+
+`npm run db:seed` es idempotente y deja preparados:
+
+- **6 farmacias aprobadas** visibles en el comparador: Central (28001), Barrio
+  (28002), La Latina (28005), Salamanca (28006), Chamberí (28010) y Retiro (28028).
+- **1 pendiente** (Lavapiés, 28012) y **1 rechazada** (Moncloa, 28008): no salen en
+  `/api/search`, pero aparecen en el panel de administración para probar la moderación.
+- **10 productos** en 5 categorías, con productos que requieren receta y filas con
+  stock 0 (La Latina, Retiro y Salamanca) para comprobar los badges del comparador.
+- Volver a ejecutar el seed restablece stock y precios de demo.
+
 ## Flujos a verificar
 
 | Flujo | Resultado esperado |
 | --- | --- |
+| Público: comparador | En `/` se busca por producto, categoría y CP, se ordena por precio y aparecen filas por farmacia con stock y precio. |
+| Cliente: carrito | Solo `CLIENT` puede pulsar “Al carrito”; los productos sin stock o con receta quedan deshabilitados. El carrito agrupa por farmacia y persiste al recargar; se vacía al cerrar sesión. |
 | Cliente: registro e inicio de sesión | La sesión se conserva al recargar y el menú muestra opciones de CLIENT. |
 | Farmacia: inventario | Un usuario PHARMACY consulta y actualiza solo el inventario de su farmacia; el stock bajo se resalta. |
 | Farmacia: actividad en vivo | La vista En vivo abre un stream autenticado y muestra reservas o cambios de inventario. |

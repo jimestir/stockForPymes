@@ -1,33 +1,42 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import type { UserRole } from '../types';
 
-// Navegación según rol. Los enlaces de los sprints 10–14 apuntan a rutas que
-// aún no existen; hasta entonces el catch-all de App redirige a "/".
-const NAV_BY_ROLE: Record<UserRole, Array<{ to: string; label: string }>> = {
-  CLIENT: [
-    { to: '/', label: 'Inicio' },
-    { to: '/search', label: 'Buscar' },
-    { to: '/cart', label: 'Carrito' },
+interface NavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+}
+
+// Enlace público: la home es el comparador y se ve también sin sesión.
+const PUBLIC_NAV: NavItem[] = [{ to: '/', label: 'Comparador', end: true }];
+
+// Navegación por rol. Es una función para poder usar el contador del carrito
+// en la etiqueta sin romper la configuración centralizada.
+const ROLE_NAV: Record<UserRole, (cartCount: number) => NavItem[]> = {
+  CLIENT: (cartCount) => [
+    ...PUBLIC_NAV,
+    { to: '/cart', label: cartCount > 0 ? `Carrito (${cartCount})` : 'Carrito' },
     { to: '/reservations', label: 'Mis reservas' },
   ],
-  PHARMACY: [
-    { to: '/', label: 'Inicio' },
+  PHARMACY: () => [
+    ...PUBLIC_NAV,
     { to: '/inventory', label: 'Inventario' },
     { to: '/live', label: 'En vivo' },
   ],
-  ADMIN: [
-    { to: '/', label: 'Inicio' },
-    { to: '/admin/pharmacies', label: 'Farmacias' },
-  ],
+  ADMIN: () => [...PUBLIC_NAV, { to: '/admin/pharmacies', label: 'Farmacias' }],
 };
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { count, clearAll } = useCart();
   const navigate = useNavigate();
+  const navItems = user ? ROLE_NAV[user.role](count) : PUBLIC_NAV;
 
   const handleLogout = () => {
     logout();
+    clearAll();
     navigate('/login');
   };
 
@@ -38,16 +47,11 @@ export default function Layout() {
           Medifinder
         </Link>
         <nav className="nav">
-          {user &&
-            NAV_BY_ROLE[user.role].map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => (isActive ? 'active' : '')}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+          {navItems.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end}>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
         <div className="auth-box">
           {user ? (

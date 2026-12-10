@@ -58,6 +58,7 @@ Content-Type: application/json
 }
 
 ### 6. Catálogo (público). El nombre 'productos' se usa en el paso 8
+# Cada producto incluye category { id, name } para el filtro del comparador web.
 # @name productos
 GET {{baseUrl}}/products?q=Paracetamol
 
