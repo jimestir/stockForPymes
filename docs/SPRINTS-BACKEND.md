@@ -25,11 +25,14 @@ base de datos y después la API que la usa.
 - `User.phone` (`String?`, migración `20261101114643_add_user_phone`).
 
 **API:**
-- `POST /api/auth/register` (CLIENT; PHARMACY vinculada a una farmacia existente;
-  ADMIN no es autoregistrable)
+- `POST /api/auth/register` (solo `CLIENT`; el intento de crear `PHARMACY`
+  devuelve `403`; `ADMIN` no es autoregistrable)
 - `POST /api/auth/login` → JWT (HS256, 8 h)
 - `GET /api/auth/me` → usuario autenticado (`requireAuth`)
 - `POST /api/pharmacies` protegido con `requireAuth` + `requireRole('ADMIN')`
+- `POST /api/pharmacies/:id/users` (rol `ADMIN`): única vía para crear cuentas
+  `PHARMACY`, ya vinculadas a la farmacia verificada; evita que un usuario
+  reclame una farmacia ajena desde el registro público.
 - Middleware `requireAuth` + `requireRole`
 - Rate limiting en `/register` y `/login` con `express-rate-limit` (responde 429)
 - Helpers: hash con `bcryptjs` (10 rounds), firma/verificación con `jsonwebtoken`
@@ -55,6 +58,9 @@ con rol ADMIN.
 - `Product.ean` se añadió después (migración
   `20261130000000_add_product_ean_and_pharmacy_status`): filtro `?ean=` en
   `GET /api/products` y campo `productEan` en los resultados de `GET /api/search`.
+- `Product.requiresPrescription` (`Boolean`, por defecto `false`): los productos
+  con receta siguen visibles en el catálogo y el buscador, pero no se pueden
+  reservar (RDL 1/2015).
 
 **API:**
 - `GET /api/products` (público; filtros `q` y `categoryId`)
@@ -85,8 +91,11 @@ y se añaden dos índices nuevos:
 **API:**
 - `GET /api/search?q=&cp=&pharmacyId=&categoryId=&sort=price_asc|price_desc&limit=&offset=`
   - JOIN `Inventory → Product/Pharmacy`, orden por precio.
+  - Solo devuelve farmacias `APPROVED`; las `PENDING` y `REJECTED` no aparecen
+    en el comparador.
   - Incluye productos con `stock = 0` (`stock >= 0`), para que el cliente vea
     que esa farmacia no tiene disponibilidad.
+  - Devuelve `productEan` y `requiresPrescription` en cada fila.
   - `limit` entre 1 y 100 (por defecto 20) y `offset` >= 0 (por defecto 0).
   - Validación de UUID para `pharmacyId` y `categoryId`; 400 si son inválidos.
 - Adaptador Prisma en `src/search/prisma-search-repository.ts`, separado del
@@ -111,7 +120,9 @@ texto (`pg_trgm`).
 - Índices `(pharmacyId, status)` y `(status, expiresAt)` en ambas tablas.
 
 **API:**
-- `POST /api/reservations/groups` (carrito de una farmacia, rol `CLIENT`)
+- `POST /api/reservations/groups` (carrito de una farmacia, rol `CLIENT`).
+  Responde `409` si la farmacia no está `APPROVED` o si algún producto requiere
+  receta (`requiresPrescription`), y también si no hay stock suficiente.
 - `GET /api/reservations/groups` (cliente: las suyas; farmacia: las de su
   farmacia; admin: todas)
 - `POST /api/reservations/groups/:id/pickup` (total o parcial; restaura el stock
@@ -159,21 +170,27 @@ y desconectar limpia el suscriptor.
 
 ## Sprint 7 — Calidad ✅
 
-- `vitest` + `supertest` en `apps/api/tests/` (9 archivos, 64 tests):
+- `vitest` + `supertest` en `apps/api/tests/` (10 archivos, 78 tests):
   - `quality.test.ts` — smoke de health, login, 401 sin token y 403 con rol `CLIENT`.
-  - `reservations.test.ts` — 409 por stock insuficiente, creación de grupo, recogida total/parcial, cancelación y restauración de stock.
+  - `auth.test.ts` — registro público solo `CLIENT` (403 para `PHARMACY`) y alta de cuentas de farmacia por `ADMIN`.
+  - `reservations.test.ts` — 409 por stock insuficiente, creación de grupo, recogida total/parcial, cancelación y restauración de stock; 409 en farmacia no aprobada y en productos con receta.
   - `expireReservations.test.ts` — job de expiración (TTL 30 min) marca `EXPIRED` y devuelve el stock.
   - `events.test.ts` / `hub.test.ts` — SSE: permisos, eventos aislados por farmacia, publicación desde reservas/inventario y limpieza al desconectar.
-  - `pharmacies.test.ts` — listado con filtro `status`, `GET /:id`, `POST /` (solo `ADMIN`) y `PATCH /:id`.
-  - `search.test.ts` / `search-repository.test.ts` / `app.test.ts` — contrato HTTP del buscador, mapeo del adaptador Prisma y montaje de rutas con fallback 404.
+  - `pharmacies.test.ts` — listado con filtro `status`, `GET /:id`, `POST /` (solo `ADMIN`), `PATCH /:id` y `POST /:id/users`.
+  - `search.test.ts` / `search-repository.test.ts` / `app.test.ts` — contrato HTTP del buscador, mapeo del adaptador Prisma (solo farmacias `APPROVED`), montaje de rutas con fallback 404.
   - Ejecución: `npm test` (raíz) o `npm run test -w @stock-pymes/api`; `npm run test:watch` en modo watch. No necesitan base de datos (Prisma simulado).
 - Seed reproducible: `npm run db:seed` (`prisma/seed.ts`) y `npm run db:admin` (`prisma/seed-admin.ts`).
 - Scripts: `test`, `typecheck` (`tsc -p tsconfig.test.json`), `build`, `prisma:deploy`.
+- **Incidencias de pruebas de sistema (2026-12-06):** ✅ resueltas — CP-33
+  (`:id` no UUID en pickup/cancel devuelve `400`), CP-34 (registro público solo
+  `CLIENT`), CP-35 (buscador y reservas solo con farmacias `APPROVED`), CP-36
+  (`requiresPrescription` bloquea reservas) e INC-05 (la API sale con código 1
+  y mensaje claro si el puerto está ocupado).
 - CI (GitHub Actions): **opcional, fuera de alcance** — no hay `.github/workflows` en el repo.
 
-**Criterio de hecho:** ✅ verificado — `npm test` (9 archivos / 64 tests pasando) y
-`npm run typecheck -w @stock-pymes/api` (exit 0) ejecutados el 2026-12-05 en la rama
-actual.
+**Criterio de hecho:** ✅ verificado — `npm test` (10 archivos / 78 tests pasando)
+y `npm run typecheck -w @stock-pymes/api` (exit 0) ejecutados el 2026-12-10 en
+`develop`.
 
 ---
 
@@ -228,6 +245,8 @@ El detalle completo está en `docs/SPRINTS-FRONTEND.md`:
    y `PATCH /api/pharmacies/:id` (rol `ADMIN`).
 4. **Express 5 vs 4:** ✅ decidido — se mantiene Express 5.
 5. **CHECK constraints:** ✅ decidido — se aplican en migraciones SQL manuales.
+6. **Productos con receta:** ✅ implementado — `Product.requiresPrescription`;
+   visibles en catálogo/buscador pero no reservables (RDL 1/2015).
 
 ## Recomendación inmediata
 

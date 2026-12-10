@@ -2,7 +2,7 @@
 
 Plataforma **ROPO** (*Research Online, Purchase Offline*) de stock y reservas para farmacias locales. La idea es que un cliente pueda consultar online la disponibilidad de productos en las farmacias de su zona, reservarlos y luego recogerlos y pagarlos físicamente en la farmacia.
 
-Este repositorio es un **monorepo** gestionado con *npm workspaces* con la API REST (backend, sprints 0–8 completados —ver `docs/SPRINTS-BACKEND.md`) y el frontend `apps/web` (React + Vite) en curso: el Sprint 9 (registro, login y sesión persistente) está completado y los sprints 10–14 quedan pendientes (plan en `docs/SPRINTS-FRONTEND.md`).
+Este repositorio es un **monorepo** gestionado con *npm workspaces* con la API REST (backend, sprints 0–8 completados —ver `docs/SPRINTS-BACKEND.md`) y el frontend `apps/web` (React + Vite) en curso: los sprints 9 y 13 están completados y el 14 está en curso; los sprints 10–12 quedan pendientes (plan en `docs/SPRINTS-FRONTEND.md`).
 
 ## Introducción
 
@@ -55,10 +55,11 @@ stockForPymes/
 └── tsconfig.base.json           # Configuración TypeScript compartida
 ```
 
-> `apps/web` es el frontend (React + Vite + TypeScript + React Router). El Sprint 9
-> (registro, login y sesión persistente) está completado; los sprints 10–14 están
-> pendientes (`docs/SPRINTS-FRONTEND.md`). El formulario de registro solo crea
-> cuentas de cliente: las cuentas de farmacia las crea un administrador.
+> `apps/web` es el frontend (React + Vite + TypeScript + React Router). Los sprints 9
+> (registro, login y sesión persistente) y 13 (panel de farmacia) están completados;
+> el 14 (admin, QA y despliegue) está en curso y los sprints 10–12 siguen pendientes
+> (`docs/SPRINTS-FRONTEND.md`). El formulario de registro solo crea cuentas de
+> cliente: las cuentas de farmacia las crea un administrador.
 
 ## Requisitos previos
 
@@ -574,8 +575,10 @@ El backend está preparado para desplegarse en [Render](https://render.com):
   Render, fijar `CORS_ORIGIN` con la URL del frontend y verificar
   `curl https://<api-url>/api/health`.
 
-El despliegue efectivo en la plataforma es un paso manual pendiente. El
-frontend en Vercel se desplegará cuando exista `apps/web`.
+El despliegue efectivo en la plataforma es un paso manual pendiente. El frontend
+ya está en `apps/web` y `apps/web/vercel.json` contiene la configuración para
+Vercel (build del workspace y rewrites de React Router); falta ejecutar el deploy
+y fijar `VITE_API_URL` / `CORS_ORIGIN`.
 
 ## Modelo de datos
 

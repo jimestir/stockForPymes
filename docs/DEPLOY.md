@@ -3,12 +3,12 @@
 ## Arquitectura actual
 
 ```text
-Cliente web (pendiente) -> API en Render -> PostgreSQL en Render
+Cliente web (Vercel) -> API en Render -> PostgreSQL en Render
 ```
 
-Este repositorio todavía no contiene el frontend. Por ello, este sprint prepara
-el backend y la base de datos; el despliegue en Vercel queda para cuando exista
-`apps/web`.
+El repositorio contiene el backend (`apps/api`) y el frontend (`apps/web`). Este
+documento cubre el despliegue de la API; el frontend se despliega en Vercel con
+`apps/web/vercel.json` (ver `docs/FRONTEND-QA.md`).
 
 ## 1. Preparar el repositorio
 
@@ -25,9 +25,9 @@ No se deben subir archivos `.env`: Render genera `JWT_SECRET` y enlaza
 2. Seleccionar **New > Blueprint** y elegir el repositorio.
 3. Elegir la rama que contiene `render.yaml`.
 4. Render creará `stock-for-pymes-db` y `stock-for-pymes-api`.
-5. En el servicio web, establecer `CORS_ORIGIN` con la URL final del frontend,
-   sin barra final. Mientras no haya frontend puede usarse temporalmente
-   `http://localhost:5173`.
+5. En el servicio web, establecer `CORS_ORIGIN` con la URL final del frontend
+   (por ejemplo, la URL de producción de Vercel), sin barra final. Para desarrollo
+   local puede usarse `http://localhost:5173`.
 6. Ejecutar **Manual Deploy > Deploy latest commit**.
 
 En el arranque del contenedor se ejecuta `prisma migrate deploy`; si una
@@ -95,8 +95,9 @@ En otra terminal:
 curl http://localhost:3000/api/health
 ```
 
-## 6. Pendiente al integrar Sprint 6
+## 6. Comprobaciones finales
 
-- Probar el endpoint SSE a través de Render.
+- Probar el endpoint SSE (`GET /api/events/pharmacy`) a través de Render.
 - Confirmar que la conexión SSE no queda bloqueada por el proxy.
-- Añadir una comprobación del flujo de eventos a la validación final.
+- Desplegar `apps/web` en Vercel con `VITE_API_URL` apuntando a la API de Render
+  y comprobar los flujos de `docs/FRONTEND-QA.md` en producción.

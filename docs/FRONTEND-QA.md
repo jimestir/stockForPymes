@@ -25,6 +25,8 @@ Ejecutar `npm run build:web` y `npm run lint:web`. Los avisos de Oxlint deben re
 
 Configurar el directorio raíz como `apps/web` y definir `VITE_API_URL` con la URL pública de la API Render. El archivo `apps/web/vercel.json` incluye la reescritura necesaria para rutas de React Router.
 
-## Dependencia pendiente
+## Creación de cuentas PHARMACY
 
-La creación de cuentas PHARMACY desde administración permanece pendiente hasta que backend implemente `POST /api/pharmacies/:id/users`.
+El endpoint `POST /api/pharmacies/:id/users` ya está disponible en la API (rol
+ADMIN). La interfaz de alta desde `AdminPharmaciesPage` sigue pendiente como
+parte del Sprint 14.

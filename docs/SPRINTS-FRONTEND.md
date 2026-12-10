@@ -10,7 +10,14 @@ los endpoints que consume. Stack: **React + Vite + TypeScript + React Router**.
   navegación según rol. El tema/diseño base ya es el definitivo: topbar sticky,
   cards, botones, tablas y badges en `apps/web/src/index.css`. El registro
   público solo crea cuentas de cliente; las de farmacia las crea el administrador).
-- **Sprints 10–14** ⏳ pendientes.
+- **Sprint 10 — Home, buscador y comparador** ⏳ pendiente.
+- **Sprint 11 — Farmacias y mapa** ⏳ pendiente.
+- **Sprint 12 — Carrito y reservas** ⏳ pendiente.
+- **Sprint 13 — Panel de farmacia** ✅ (inventario propio con resaltado de stock
+  bajo y panel de actividad en vivo por SSE, ambos protegidos por rol `PHARMACY`).
+- **Sprint 14 — Admin, QA y despliegue** 🟡 en curso (moderación de farmacias,
+  guía de QA manual, configuración de Vercel y build de producción listos; faltan
+  el alta de cuentas `PHARMACY` desde la interfaz y el despliegue efectivo).
 
 ## Requisitos previos
 
@@ -76,7 +83,8 @@ apps/web/
 
 **Criterio de hecho:** ✅ verificado — registro (de clientes) y login funcionan; al
 recargar se mantiene la sesión; las rutas protegidas redirigen a login; `npm run build`
-y `npm run lint` en `apps/web` sin errores (quedan 2 avisos de oxlint en `AuthContext`).
+y `npm run lint` en `apps/web` sin errores (quedan avisos de oxlint sobre `setState`
+en efectos).
 
 ---
 
@@ -131,7 +139,7 @@ y `npm run lint` en `apps/web` sin errores (quedan 2 avisos de oxlint en `AuthCo
 
 ---
 
-## Sprint 13 — Panel de farmacia
+## Sprint 13 — Panel de farmacia ✅
 
 **Objetivo:** que la farmacia gestione stock y vea actividad en vivo.
 
@@ -141,29 +149,40 @@ y `npm run lint` en `apps/web` sin errores (quedan 2 avisos de oxlint en `AuthCo
 - `LivePage`: consumo de `GET /api/events/pharmacy` (SSE) y log de eventos.
 - `ProtectedRoute` para rol `PHARMACY`.
 
-**API usada:** `GET/PUT /api/inventory`, `GET /api/events/pharmacy`.
+**API usada:** `GET/PUT /api/inventory`, `GET /api/products`, `GET /api/events/pharmacy`.
 
-**Criterio de hecho:** editar stock/precio se refleja al instante; los eventos aparecen en vivo.
+**Criterio de hecho:** ✅ verificado (2026-12-10) — el inventario y el panel en vivo
+están integrados en `apps/web/src/pages/InventoryPage.tsx` y
+`apps/web/src/pages/LivePage.tsx`; las rutas `/inventory` y `/live` solo admiten
+rol `PHARMACY` y `npm run build:web` / `npm run lint:web` terminan sin errores
+(quedan avisos de Oxlint sobre `setState` en efectos).
 
 ---
 
-## Sprint 14 — Admin, QA y despliegue
+## Sprint 14 — Admin, QA y despliegue 🟡
 
 **Objetivo:** moderación de farmacias y puesta en producción.
 
 **Tareas:**
-- `AdminPharmaciesPage`: listado y acciones (según decisión PENDING/APPROVED).
-- Alta de cuentas de farmacia desde `AdminPharmaciesPage`: formulario (nombre, email,
-  contraseña y teléfono) que llama a `POST /api/pharmacies/:id/users` para la farmacia
-  seleccionada. Es la única vía para crear usuarios `PHARMACY`.
-- QA manual de los 5 flujos; responsive y accesibilidad básica.
-- Manejo global de errores y estados de carga.
-- Build de producción y deploy en **Vercel**; configurar `VITE_API_URL` y CORS del backend.
-- Documentar los flujos en `docs/`.
+- ✅ `AdminPharmaciesPage`: listado con filtro por estado, alta de farmacia y
+  cambio de estado (`PENDING`/`APPROVED`/`REJECTED`).
+- ⏳ Alta de cuentas de farmacia desde `AdminPharmaciesPage`: formulario (nombre,
+  email, contraseña y teléfono) que llame a `POST /api/pharmacies/:id/users`.
+  La API ya expone el endpoint; falta la interfaz. Es la única vía para crear
+  usuarios `PHARMACY`.
+- ✅ QA manual documentado en `docs/FRONTEND-QA.md` (5 flujos).
+- ⏳ QA manual de los 5 flujos; responsive y accesibilidad básica.
+- ⏳ Manejo global de errores y estados de carga (las páginas ya gestionan
+  `loading`/`error` localmente; falta un tratamiento común).
+- ✅ Build de producción verificado (`npm run build:web`, 2026-12-10) y
+  `apps/web/vercel.json` configurado para React Router.
+- ⏳ Deploy efectivo en **Vercel**; configurar `VITE_API_URL` y `CORS_ORIGIN` del
+  backend en Render.
 
 **API usada:** `GET/POST/PATCH /api/pharmacies` y `POST /api/pharmacies/:id/users` (rol ADMIN).
 
-**Criterio de hecho:** build sin errores; app desplegada; los flujos principales funcionan en producción.
+**Criterio de hecho:** build sin errores ✅; app desplegada ⏳; los flujos
+principales funcionan en producción ⏳.
 
 ---
 
