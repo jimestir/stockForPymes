@@ -35,16 +35,16 @@ Content-Type: application/json
   "cp": "28001"
 }
 
-### 4. Registrar usuario PHARMACY vinculado a la farmacia anterior
-POST {{baseUrl}}/auth/register
+### 4. Crear cuenta PHARMACY vinculada a la farmacia anterior (solo ADMIN)
+# El registro público ya no admite role PHARMACY (responde 403).
+POST {{baseUrl}}/pharmacies/{{crearFarmacia.response.body.id}}/users
+Authorization: Bearer {{loginAdmin.response.body.token}}
 Content-Type: application/json
 
 {
   "email": "{{pharmacyEmail}}",
   "password": "{{pharmacyPassword}}",
-  "name": "Farmacéutico Demo",
-  "role": "PHARMACY",
-  "pharmacyId": "{{crearFarmacia.response.body.id}}"
+  "name": "Farmacéutico Demo"
 }
 
 ### 5. Login PHARMACY

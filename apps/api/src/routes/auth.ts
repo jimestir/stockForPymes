@@ -35,15 +35,14 @@ authRouter.post('/register',registerLimiter, validateBody(registerSchema), async
   const body = req.body as RegisterInput;
 
   try {
-    if (body.role === 'PHARMACY' && body.pharmacyId) {
-      const pharmacy = await prisma.pharmacy.findUnique({
-        where: { id: body.pharmacyId },
-        select: { id: true }
+    // Anyone could otherwise claim an existing pharmacy and manage its
+    // inventory and reservations. Pharmacy accounts are verified and created
+    // by an administrator instead.
+    if (body.role !== 'CLIENT') {
+      res.status(403).json({
+        error: 'Pharmacy accounts are created by an administrator'
       });
-      if (!pharmacy) {
-        res.status(400).json({ error: 'Pharmacy not found' });
-        return;
-      }
+      return;
     }
 
     const passwordHash = await hashPassword(body.password);
@@ -54,8 +53,8 @@ authRouter.post('/register',registerLimiter, validateBody(registerSchema), async
         passwordHash,
         name: body.name,
         phone: body.phone,
-        role: body.role,
-        pharmacyId: body.role === 'PHARMACY' ? body.pharmacyId : null
+        role: 'CLIENT',
+        pharmacyId: null
       },
       select: {
         id: true,

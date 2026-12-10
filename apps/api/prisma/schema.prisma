@@ -73,6 +73,8 @@ model Product {
   name        String
   description String?
   ean         String? @unique @map("ean")
+  // Medicamento sujeto a prescripción médica: visible en el buscador, pero no reservable (RDL 1/2015).
+  requiresPrescription Boolean @default(false) @map("requires_prescription")
   categoryId  String? @map("category_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
