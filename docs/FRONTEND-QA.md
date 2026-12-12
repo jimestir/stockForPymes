@@ -43,7 +43,7 @@ farmacia, avisa y omite esa cuenta.
 
 | Flujo | Resultado esperado |
 | --- | --- |
-| Público: comparador | En `/` se busca por producto, categoría, farmacia y CP, se ordena por precio y aparecen filas por farmacia con stock y precio. El toggle Tabla/Mapa muestra los mismos resultados y el popup del mapa permite añadir al carrito. |
+| Público: comparador | En `/` se busca por producto, categoría, farmacia y CP, se ordena por precio y aparecen filas por farmacia con stock y precio. El stock mostrado descuenta las unidades que el cliente ya tiene en su carrito (nota “X en tu carrito”), sin modificar el stock real. El toggle Tabla/Mapa muestra los mismos resultados. En el mapa, el popup del marcador solo indica nombre y CP; al seleccionar un marcador, el panel lateral lista todos los medicamentos de esa farmacia con stock, precio y “Al carrito”. |
 | Público: farmacias y mapa | En `/pharmacies` se listan solo farmacias aprobadas; el filtro por CP acota la lista, las tarjetas y los marcadores se sincronizan al seleccionar y la ficha muestra imagen, descripción, contacto, coordenadas y mapa. “Ver stock en el comparador” abre `/` filtrado por esa farmacia. |
 | Público: filtro sin resultados | Un CP sin farmacias aprobadas (p. ej. `28008`, Moncloa está rechazada) muestra un aviso de vacío, no un error. |
 | Cliente: carrito | Solo `CLIENT` puede pulsar “Al carrito”; los productos sin stock o con receta quedan deshabilitados. El carrito agrupa por farmacia y persiste al recargar; se vacía al cerrar sesión. |

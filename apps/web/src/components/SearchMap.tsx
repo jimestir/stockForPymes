@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import type { SearchResultRow } from '../types';
@@ -33,27 +33,45 @@ function FitBounds({ points }: { points: { lat: number; lng: number }[] }) {
 export function SearchMap({
   rows,
   onReserve,
-  canReserve
+  canReserve,
+  cartQuantities
 }: {
   rows: SearchResultRow[];
   onReserve?: (row: SearchResultRow) => void;
   canReserve?: boolean;
+  cartQuantities?: Map<string, number>;
 }) {
-  const points = rows
-    .filter((r) => r.lat != null && r.lng != null)
-    .map((r) => ({
-      ...r,
-      lat: r.lat as number,
-      lng: r.lng as number
-    }));
+  const [selectedPharmacyId, setSelectedPharmacyId] = useState<string | null>(null);
+
+  const points = useMemo(
+    () =>
+      rows
+        .filter((row) => row.lat != null && row.lng != null)
+        .map((row) => ({
+          ...row,
+          lat: row.lat as number,
+          lng: row.lng as number
+        })),
+    [rows]
+  );
 
   // Un marcador por farmacia: agrupamos las filas de producto bajo su farmacia.
-  const byPharmacy = new Map<string, typeof points>();
-  for (const row of points) {
-    const list = byPharmacy.get(row.pharmacyId) ?? [];
-    list.push(row);
-    byPharmacy.set(row.pharmacyId, list);
-  }
+  const byPharmacy = useMemo(() => {
+    const map = new Map<string, typeof points>();
+    for (const row of points) {
+      const list = map.get(row.pharmacyId) ?? [];
+      list.push(row);
+      map.set(row.pharmacyId, list);
+    }
+    return map;
+  }, [points]);
+
+  // Si una búsqueda nueva ya no incluye la farmacia seleccionada, el panel
+  // vuelve al estado vacío sin necesidad de efectos adicionales.
+  const activePharmacyId =
+    selectedPharmacyId && byPharmacy.has(selectedPharmacyId) ? selectedPharmacyId : null;
+  const selectedRows = activePharmacyId ? (byPharmacy.get(activePharmacyId) ?? []) : [];
+  const selectedPharmacy = selectedRows[0];
 
   if (points.length === 0) {
     return (
@@ -69,49 +87,108 @@ export function SearchMap({
   };
 
   return (
-    <div className="card map-wrap">
-      <MapContainer
-        center={[center.lat, center.lng]}
-        zoom={13}
-        scrollWheelZoom={false}
-        className="map-canvas"
+    <div className="search-map-layout">
+      <div className="card map-wrap">
+        <MapContainer
+          center={[center.lat, center.lng]}
+          zoom={13}
+          scrollWheelZoom={false}
+          className="map-canvas"
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <FitBounds points={points} />
+          {[...byPharmacy.entries()].map(([pharmacyId, list]) => {
+            const first = list[0];
+            return (
+              <Marker
+                key={pharmacyId}
+                position={[first.lat, first.lng]}
+                icon={markerIcon}
+                eventHandlers={{ click: () => setSelectedPharmacyId(pharmacyId) }}
+              >
+                <Popup>
+                  <strong>{first.pharmacyName}</strong>
+                  <div className="muted">CP {first.cp}</div>
+                </Popup>
+              </Marker>
+            );
+          })}
+        </MapContainer>
+      </div>
+
+      <aside
+        className="card map-products-panel"
+        aria-live="polite"
+        aria-label="Medicamentos de la farmacia seleccionada"
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <FitBounds points={points.map((p) => ({ lat: p.lat, lng: p.lng }))} />
-        {[...byPharmacy.entries()].map(([pharmacyId, list]) => {
-          const first = list[0];
-          return (
-            <Marker key={pharmacyId} position={[first.lat, first.lng]} icon={markerIcon}>
-              <Popup>
-                <strong>{first.pharmacyName}</strong>
-                <div className="muted">CP {first.cp}</div>
-                <ul className="map-popup-list">
-                  {list.slice(0, 5).map((item) => (
-                    <li key={`${item.pharmacyId}-${item.productId}`}>
-                      {item.productName}: {item.price.toFixed(2)} € · stock {item.stock}
-                      {canReserve && item.stock > 0 && !item.requiresPrescription && onReserve && (
-                        <>
-                          {' '}
-                          <button
-                            type="button"
-                            className="btn small"
-                            onClick={() => onReserve(item)}
-                          >
-                            Al carrito
-                          </button>
-                        </>
+        {selectedPharmacy ? (
+          <>
+            <div className="map-products-head">
+              <h2>{selectedPharmacy.pharmacyName}</h2>
+              <p className="muted">
+                CP {selectedPharmacy.cp} · {selectedRows.length} medicamento
+                {selectedRows.length === 1 ? '' : 's'}
+              </p>
+            </div>
+            <ul className="map-products-list">
+              {selectedRows.map((item) => {
+                const inCart =
+                  cartQuantities?.get(`${item.pharmacyId}:${item.productId}`) ?? 0;
+                const available = Math.max(0, item.stock - inCart);
+                const disabled =
+                  !onReserve || !canReserve || available < 1 || item.requiresPrescription;
+                const title = item.requiresPrescription
+                  ? 'Este producto requiere receta'
+                  : !canReserve
+                    ? 'Solo los clientes pueden añadir al carrito'
+                    : available < 1
+                      ? inCart > 0
+                        ? 'Ya tienes todo el stock disponible en el carrito'
+                        : 'Sin stock en esta farmacia'
+                      : undefined;
+
+                return (
+                  <li key={`${item.pharmacyId}-${item.productId}`} className="map-product-item">
+                    <div className="map-product-main">
+                      <span className="map-product-name">{item.productName}</span>
+                      <span className="map-product-meta">
+                        {item.price.toFixed(2)} €
+                        <span className={`badge ${available > 0 ? 'ok' : 'warn'}`}>
+                          {available}
+                        </span>
+                        {item.requiresPrescription && (
+                          <span className="badge warn">Requiere receta</span>
+                        )}
+                      </span>
+                      {inCart > 0 && (
+                        <span className="stock-note">{inCart} en tu carrito</span>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              </Popup>
-            </Marker>
-          );
-        })}
-      </MapContainer>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn small"
+                      disabled={disabled}
+                      title={title}
+                      onClick={() => onReserve?.(item)}
+                    >
+                      Al carrito
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <div className="map-products-empty">
+            <p className="muted">
+              Selecciona una farmacia en el mapa para ver sus medicamentos.
+            </p>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }
