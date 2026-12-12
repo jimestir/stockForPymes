@@ -6,6 +6,7 @@ import { CartProvider } from './context/CartContext'
 import HomePage from './pages/HomePage'
 import PharmaciesPage from './pages/PharmaciesPage'
 import CartPage from './pages/CartPage'
+import ReservationsPage from './pages/ReservationsPage'
 import InventoryPage from './pages/InventoryPage'
 import LivePage from './pages/LivePage'
 import AdminPharmaciesPage from './pages/AdminPharmaciesPage'
@@ -25,6 +26,9 @@ export default function App() {
               <Route path="/register" element={<RegisterPage />} />
               <Route element={<ProtectedRoute roles={['CLIENT']} />}>
                 <Route path="/cart" element={<CartPage />} />
+              </Route>
+              <Route element={<ProtectedRoute />}>
+                <Route path="/reservations" element={<ReservationsPage />} />
               </Route>
               <Route element={<ProtectedRoute roles={['PHARMACY']} />}>
                 <Route path="/inventory" element={<InventoryPage />} />

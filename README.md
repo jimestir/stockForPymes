@@ -220,7 +220,8 @@ está en `docs/FRONTEND-QA.md`.
 | `/` | Público | Comparador: búsqueda por producto, categoría, farmacia y CP, orden por precio, tabla/mapa y carrito |
 | `/pharmacies` | Público | Listado de farmacias aprobadas con filtro por CP, mapa y ficha de detalle |
 | `/login`, `/register` | Público | Inicio de sesión y registro de clientes |
-| `/cart` | `CLIENT` | Carrito agrupado por farmacia (la reserva llega en el Sprint 12) |
+| `/cart` | `CLIENT` | Carrito agrupado por farmacia y creación de la reserva |
+| `/reservations` | Autenticado | Reservas propias (CLIENT) o de la farmacia/todas (PHARMACY/ADMIN), con cuenta atrás, cancelación y recogida |
 | `/inventory`, `/live` | `PHARMACY` | Inventario propio y panel de actividad en vivo |
 | `/admin/pharmacies` | `ADMIN` | Moderación de farmacias |
 
@@ -228,7 +229,9 @@ El comparador y la página de farmacias son públicos: se pueden consultar sin
 sesión, pero solo una cuenta `CLIENT` puede añadir productos al carrito. La
 ficha de una farmacia enlaza al comparador filtrado (`/?pharmacyId=...`). El
 carrito se guarda en
-`localStorage` (`stockpymes.cart.v1`) y se vacía al cerrar sesión.
+`localStorage` (`stockpymes.cart.v1`) y se vacía al cerrar sesión. Al reservar,
+cada farmacia genera un grupo independiente que caduca a los 30 minutos; la
+farmacia puede marcarlo como recogido total o parcialmente.
 
 ## Endpoints de la API
 

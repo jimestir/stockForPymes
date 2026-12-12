@@ -102,3 +102,50 @@ export interface Pharmacy {
   createdAt: string;
   updatedAt: string;
 }
+
+export type ReservationStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'PICKED_UP'
+  | 'NOT_PICKED_UP';
+
+export type ReservationGroupStatus =
+  | 'CONFIRMED'
+  | 'PARTIALLY_PICKED_UP'
+  | 'PICKED_UP'
+  | 'CANCELLED'
+  | 'EXPIRED';
+
+export interface ReservationItem {
+  id: string;
+  groupId: string;
+  userId: string;
+  pharmacyId: string;
+  productId: string;
+  productName: string | null;
+  pharmacyName: string | null;
+  clientName: string | null;
+  clientEmail: string | null;
+  clientPhone: string | null;
+  quantity: number;
+  status: ReservationStatus;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface ReservationGroup {
+  id: string;
+  userId: string;
+  pharmacyId: string;
+  pharmacyName: string | null;
+  clientName: string | null;
+  clientEmail: string | null;
+  clientPhone: string | null;
+  status: ReservationGroupStatus;
+  expiresAt: string;
+  createdAt: string;
+  itemCount: number;
+  items: ReservationItem[];
+}

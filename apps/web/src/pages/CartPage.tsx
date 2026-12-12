@@ -1,10 +1,15 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { createReservationGroup, reservationErrorMessage } from '../lib/reservations';
 
 export default function CartPage() {
   const { user } = useAuth();
-  const { byPharmacy, setQuantity, removeItem, clearPharmacy, count } = useCart();
+  const { byPharmacy, setQuantity, removeItem, clearPharmacy, clearAll, count } = useCart();
+  const [error, setError] = useState<string | null>(null);
+  const [busyPharmacy, setBusyPharmacy] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   if (user?.role !== 'CLIENT') {
     return (
@@ -18,6 +23,38 @@ export default function CartPage() {
     );
   }
 
+  const checkout = async (pharmacyId: string) => {
+    const list = byPharmacy.get(pharmacyId) ?? [];
+    if (list.length === 0) {
+      return;
+    }
+
+    setError(null);
+    setBusyPharmacy(pharmacyId);
+    try {
+      const group = await createReservationGroup({
+        pharmacyId,
+        items: list.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity
+        }))
+      });
+      const name = group.pharmacyName ?? list[0]?.pharmacyName ?? 'la farmacia';
+      clearPharmacy(pharmacyId);
+      navigate('/reservations', {
+        state: {
+          message: `Reserva creada en ${name} (${group.itemCount} artículo${
+            group.itemCount === 1 ? '' : 's'
+          }). Tienes 30 minutos para recogerla.`
+        }
+      });
+    } catch (cause) {
+      setError(reservationErrorMessage(cause, 'No se pudo crear la reserva.'));
+    } finally {
+      setBusyPharmacy(null);
+    }
+  };
+
   return (
     <section className="stack">
       <div className="hero">
@@ -25,11 +62,22 @@ export default function CartPage() {
           <p className="eyebrow">Carrito</p>
           <h1>Tu carrito</h1>
           <p className="muted">
-            Ajusta las cantidades y revisa el total estimado por farmacia. La confirmación de la
-            reserva llegará en el Sprint 12.
+            Ajusta las cantidades y reserva por farmacia. Cada farmacia genera un conjunto de
+            recogida independiente que caduca a los 30 minutos.
           </p>
         </div>
+        {count > 0 && (
+          <button type="button" className="btn ghost" onClick={clearAll}>
+            Vaciar todo
+          </button>
+        )}
       </div>
+
+      {error && (
+        <div className="alert error" role="alert">
+          {error}
+        </div>
+      )}
 
       {count === 0 ? (
         <div className="card">
@@ -42,6 +90,7 @@ export default function CartPage() {
         [...byPharmacy.entries()].map(([pharmacyId, list]) => {
           const name = list[0]?.pharmacyName ?? pharmacyId.slice(0, 8);
           const total = list.reduce((sum, item) => sum + item.price * item.quantity, 0);
+          const busy = busyPharmacy === pharmacyId;
           return (
             <div key={pharmacyId} className="card stack">
               <div className="cart-group-head">
@@ -56,16 +105,17 @@ export default function CartPage() {
                     type="button"
                     className="btn ghost small"
                     onClick={() => clearPharmacy(pharmacyId)}
+                    disabled={busy}
                   >
                     Vaciar
                   </button>
                   <button
                     type="button"
-                    className="btn small"
-                    disabled
-                    title="La reserva se habilitará en el Sprint 12"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => void checkout(pharmacyId)}
                   >
-                    Reservar (Sprint 12)
+                    {busy ? 'Reservando…' : 'Reservar conjunto'}
                   </button>
                 </div>
               </div>
@@ -92,11 +142,12 @@ export default function CartPage() {
                             min={1}
                             max={item.stock}
                             value={item.quantity}
+                            disabled={busy}
                             onChange={(event) =>
                               setQuantity(
                                 item.pharmacyId,
                                 item.productId,
-                                Number(event.target.value) || 0,
+                                Number(event.target.value) || 0
                               )
                             }
                           />
@@ -108,6 +159,7 @@ export default function CartPage() {
                             type="button"
                             className="btn small ghost danger-text"
                             onClick={() => removeItem(item.pharmacyId, item.productId)}
+                            disabled={busy}
                           >
                             Quitar
                           </button>
@@ -119,6 +171,10 @@ export default function CartPage() {
               </div>
               <p className="cart-total">
                 Total estimado: <strong>{total.toFixed(2)} €</strong>
+              </p>
+              <p className="muted cart-note">
+                La reserva caduca a los 30 minutos. Podrás recogerla en la farmacia o cancelarla
+                desde “Mis reservas”.
               </p>
             </div>
           );

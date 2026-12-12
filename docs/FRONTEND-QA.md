@@ -47,11 +47,17 @@ farmacia, avisa y omite esa cuenta.
 | Público: farmacias y mapa | En `/pharmacies` se listan solo farmacias aprobadas; el filtro por CP acota la lista, las tarjetas y los marcadores se sincronizan al seleccionar y la ficha muestra imagen, descripción, contacto, coordenadas y mapa. “Ver stock en el comparador” abre `/` filtrado por esa farmacia. |
 | Público: filtro sin resultados | Un CP sin farmacias aprobadas (p. ej. `28008`, Moncloa está rechazada) muestra un aviso de vacío, no un error. |
 | Cliente: carrito | Solo `CLIENT` puede pulsar “Al carrito”; los productos sin stock o con receta quedan deshabilitados. El carrito agrupa por farmacia y persiste al recargar; se vacía al cerrar sesión. |
+| Cliente: reserva | “Reservar conjunto” crea la reserva de esa farmacia, vacía solo ese grupo del carrito y redirige a `/reservations` con un aviso de 30 minutos. El resto de farmacias permanece en el carrito. |
+| Cliente: cuenta atrás | Cada grupo activo muestra “Caduca en mm:ss”. Al ponerse en rojo (<5 min) avisa; al vencer figura como “Expirada” y desaparecen las acciones. |
+| Cliente: cancelación parcial | Al seleccionar líneas y pulsar “Cancelar selección”, solo esas pasan a Cancelada y su stock vuelve al comparador; el resto sigue activo. “Cancelar todo” pide confirmación. |
+| Farmacia: recogida total y parcial | El usuario PHARMACY ve los datos del cliente y puede “Retirar todo” o seleccionar líneas y “Retirar selección”. Las no seleccionadas quedan como No recogida y devuelven stock. |
+| Error de stock (409) | Si otro cliente reserva antes, el segundo recibe un mensaje en español y el carrito no se vacía. |
+| Expiración | Tras 30 minutos (o forzando `expires_at` por SQL), el job marca el grupo como Expirada y la vista se actualiza sin recargar manualmente. |
 | Cliente: registro e inicio de sesión | La sesión se conserva al recargar y el menú muestra opciones de CLIENT. |
 | Farmacia: inventario | Un usuario PHARMACY consulta y actualiza solo el inventario de su farmacia; el stock bajo se resalta. |
 | Farmacia: actividad en vivo | La vista En vivo abre un stream autenticado y muestra reservas o cambios de inventario. |
 | Administración: moderación | Un ADMIN crea una farmacia PENDING, filtra por estado y cambia su estado mediante la tabla. |
-| Seguridad de rutas | CLIENT y PHARMACY no pueden entrar en `/admin/pharmacies`; CLIENT y ADMIN no pueden entrar en las rutas de farmacia. |
+| Seguridad de rutas | CLIENT y PHARMACY no pueden entrar en `/admin/pharmacies`; CLIENT y ADMIN no pueden entrar en las rutas de farmacia; sin sesión no se puede entrar en `/reservations`. |
 
 ## Build de producción
 
