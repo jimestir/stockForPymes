@@ -2,15 +2,49 @@
 
 ## Preparación
 
-1. Ejecutar `npm run db:up`, `npm run db:migrate` y `npm run db:seed`.
+1. Ejecutar `npm run db:up`, `npm run db:migrate`, `npm run db:seed` y
+   `npm run db:demo` (este último crea las cuentas de prueba).
 2. Arrancar la API con `npm run dev:api`.
 3. En otra terminal, arrancar el frontend con `npm run dev:web`.
 4. Abrir `http://localhost:5173`.
+
+## Datos de demo
+
+`npm run db:seed` es idempotente y deja preparados:
+
+- **6 farmacias aprobadas** visibles en el comparador: Central (28001), Barrio
+  (28002), La Latina (28005), Salamanca (28006), Chamberí (28010) y Retiro (28028).
+- **1 pendiente** (Lavapiés, 28012) y **1 rechazada** (Moncloa, 28008): no salen en
+  `/api/search`, pero aparecen en el panel de administración para probar la moderación.
+- **10 productos** en 5 categorías, con productos que requieren receta y filas con
+  stock 0 (La Latina, Retiro y Salamanca) para comprobar los badges del comparador.
+- Volver a ejecutar el seed restablece stock y precios de demo.
+
+## Cuentas de demo
+
+`npm run db:demo` crea o restablece las cuentas de prueba con `upsert` (no
+duplica). Es un script **solo para desarrollo**; no debe ejecutarse en producción.
+
+| Rol | Email | Contraseña | Qué probar |
+| --- | --- | --- | --- |
+| CLIENT | `cliente.demo@example.com` | `secreto123` | Comparador y carrito (misma cuenta que `docs/requests.http`) |
+| CLIENT | `maria.garcia@demo.local` | `Demo1234!` | Segunda cuenta, carrito independiente |
+| CLIENT | `juan.lopez@demo.local` | `Demo1234!` | Cliente sin teléfono |
+| PHARMACY | `farmacia.central@demo.local` | `Demo1234!` | Inventario de Farmacia Central (APPROVED) |
+| PHARMACY | `farmacia.latina@demo.local` | `Demo1234!` | Inventario de Farmacia La Latina (APPROVED) |
+| PHARMACY | `farmacia.retiro@demo.local` | `Demo1234!` | Inventario de Farmacia Retiro (APPROVED) |
+| PHARMACY | `farmacia.lavapies@demo.local` | `Demo1234!` | Farmacia PENDING: entra al panel pero no aparece en el comparador |
+| ADMIN | `admin@stockpymes.local` | `Admin1234!` | Moderación de farmacias (se crea con `npm run db:admin`) |
+
+El script asume que `npm run db:seed` ya se ha ejecutado; si falta alguna
+farmacia, avisa y omite esa cuenta.
 
 ## Flujos a verificar
 
 | Flujo | Resultado esperado |
 | --- | --- |
+| Público: comparador | En `/` se busca por producto, categoría y CP, se ordena por precio y aparecen filas por farmacia con stock y precio. |
+| Cliente: carrito | Solo `CLIENT` puede pulsar “Al carrito”; los productos sin stock o con receta quedan deshabilitados. El carrito agrupa por farmacia y persiste al recargar; se vacía al cerrar sesión. |
 | Cliente: registro e inicio de sesión | La sesión se conserva al recargar y el menú muestra opciones de CLIENT. |
 | Farmacia: inventario | Un usuario PHARMACY consulta y actualiza solo el inventario de su farmacia; el stock bajo se resalta. |
 | Farmacia: actividad en vivo | La vista En vivo abre un stream autenticado y muestra reservas o cambios de inventario. |
@@ -25,6 +59,8 @@ Ejecutar `npm run build:web` y `npm run lint:web`. Los avisos de Oxlint deben re
 
 Configurar el directorio raíz como `apps/web` y definir `VITE_API_URL` con la URL pública de la API Render. El archivo `apps/web/vercel.json` incluye la reescritura necesaria para rutas de React Router.
 
-## Dependencia pendiente
+## Creación de cuentas PHARMACY
 
-La creación de cuentas PHARMACY desde administración permanece pendiente hasta que backend implemente `POST /api/pharmacies/:id/users`.
+El endpoint `POST /api/pharmacies/:id/users` ya está disponible en la API (rol
+ADMIN). La interfaz de alta desde `AdminPharmaciesPage` sigue pendiente como
+parte del Sprint 14.

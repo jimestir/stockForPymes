@@ -289,6 +289,11 @@ th {
   color: var(--warn);
 }
 
+.badge-inline {
+  margin-left: 0.45rem;
+  vertical-align: middle;
+}
+
 .alert {
   border-radius: 12px;
   padding: 0.8rem 1rem;

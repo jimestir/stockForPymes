@@ -10,7 +10,9 @@ const productSelect = {
   description: true,
   ean: true,
   requiresPrescription: true,
-  categoryId: true
+  categoryId: true,
+  // La web usa el nombre de la categoría para el filtro del comparador.
+  category: { select: { id: true, name: true } }
 } as const;
 
 const uuidSchema = z.uuid();

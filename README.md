@@ -2,7 +2,7 @@
 
 Plataforma **ROPO** (*Research Online, Purchase Offline*) de stock y reservas para farmacias locales. La idea es que un cliente pueda consultar online la disponibilidad de productos en las farmacias de su zona, reservarlos y luego recogerlos y pagarlos físicamente en la farmacia.
 
-Este repositorio es un **monorepo** gestionado con *npm workspaces* con la API REST (backend, sprints 0–8 completados —ver `docs/SPRINTS-BACKEND.md`) y el frontend `apps/web` (React + Vite) en curso: el Sprint 9 (registro, login y sesión persistente) está completado y los sprints 10–14 quedan pendientes (plan en `docs/SPRINTS-FRONTEND.md`).
+Este repositorio es un **monorepo** gestionado con *npm workspaces* con la API REST (backend, sprints 0–8 completados —ver `docs/SPRINTS-BACKEND.md`) y el frontend `apps/web` (React + Vite) en curso: los sprints 9, 10 y 13 están completados y el 14 está en curso; los sprints 11–12 quedan pendientes (plan en `docs/SPRINTS-FRONTEND.md`).
 
 ## Introducción
 
@@ -55,10 +55,12 @@ stockForPymes/
 └── tsconfig.base.json           # Configuración TypeScript compartida
 ```
 
-> `apps/web` es el frontend (React + Vite + TypeScript + React Router). El Sprint 9
-> (registro, login y sesión persistente) está completado; los sprints 10–14 están
-> pendientes (`docs/SPRINTS-FRONTEND.md`). El formulario de registro solo crea
-> cuentas de cliente: las cuentas de farmacia las crea un administrador.
+> `apps/web` es el frontend (React + Vite + TypeScript + React Router). Los sprints 9
+> (registro, login y sesión persistente), 10 (comparador y carrito) y 13 (panel de
+> farmacia) están completados; el 14 (admin, QA y despliegue) está en curso y los
+> sprints 11–12 siguen pendientes (`docs/SPRINTS-FRONTEND.md`). El formulario de
+> registro solo crea cuentas de cliente: las cuentas de farmacia las crea un
+> administrador.
 
 ## Requisitos previos
 
@@ -207,6 +209,24 @@ verificar la farmacia (endpoint `POST /api/pharmacies/:id/users`, en la rama
 panel de farmacia en local, crea la cuenta con ese endpoint o con
 `docs/requests.http`.
 
+Para no tener que registrar cuentas a mano, ejecuta `npm run db:demo`: crea
+clientes y usuarios de farmacia con contraseñas conocidas. La tabla de cuentas
+está en `docs/FRONTEND-QA.md`.
+
+### Rutas del frontend
+
+| Ruta | Acceso | Contenido |
+|---|---|---|
+| `/` | Público | Comparador: búsqueda por producto, categoría y CP, orden por precio y carrito |
+| `/login`, `/register` | Público | Inicio de sesión y registro de clientes |
+| `/cart` | `CLIENT` | Carrito agrupado por farmacia (la reserva llega en el Sprint 12) |
+| `/inventory`, `/live` | `PHARMACY` | Inventario propio y panel de actividad en vivo |
+| `/admin/pharmacies` | `ADMIN` | Moderación de farmacias |
+
+El comparador es público: se puede consultar sin sesión, pero solo una cuenta
+`CLIENT` puede añadir productos al carrito. El carrito se guarda en
+`localStorage` (`stockpymes.cart.v1`) y se vacía al cerrar sesión.
+
 ## Endpoints de la API
 
 Base de la API:
@@ -224,7 +244,7 @@ Base de la API:
 | POST | `/api/pharmacies` | Registra una nueva farmacia (requiere rol `ADMIN`) |
 | PATCH | `/api/pharmacies/:id` | Actualiza una farmacia, p. ej. su `status` (requiere rol `ADMIN`) |
 | POST | `/api/pharmacies/:id/users` | Crea una cuenta `PHARMACY` vinculada a la farmacia (requiere rol `ADMIN`) |
-| GET | `/api/products` | Catálogo de productos (filtros `q`, `ean` y `categoryId`) |
+| GET | `/api/products` | Catálogo de productos (filtros `q`, `ean` y `categoryId`); cada producto incluye `category { id, name }` |
 | GET | `/api/inventory` | Inventario de la farmacia autenticada (rol `PHARMACY` o `ADMIN`) |
 | PUT | `/api/inventory` | Crea o actualiza stock y precio (rol `PHARMACY`) |
 | GET | `/api/search` | Buscador comparador de precios y stock (filtros `q`, `cp`, `pharmacyId`, `categoryId`, `sort`, `limit`, `offset`) |
@@ -546,7 +566,8 @@ En la raíz del monorepo:
 | `npm run db:migrate` | Aplica las migraciones de Prisma en desarrollo. |
 | `npm run db:deploy` | Aplica las migraciones en producción (`prisma migrate deploy`). |
 | `npm run db:admin` | Crea o promociona el usuario administrador. |
-| `npm run db:seed` | Carga categorías, productos, farmacias e inventario de demo. |
+| `npm run db:seed` | Carga los datos de demo: 5 categorías, 10 productos, 8 farmacias (6 aprobadas, 1 pendiente y 1 rechazada) e inventario en 6 farmacias. |
+| `npm run db:demo` | Crea o restablece cuentas de demo (clientes y farmacias) para probar la interfaz. Solo desarrollo. |
 
 En `apps/api`:
 
@@ -560,6 +581,7 @@ En `apps/api`:
 | `npm run test:watch` | Ejecuta las pruebas en modo watch. |
 | `npm run clean` | Elimina la carpeta `dist/`. |
 | `npm run db:seed` | Carga los datos de demo. |
+| `npm run db:demo` | Crea las cuentas de demo (solo desarrollo). |
 
 ## Despliegue en producción
 
@@ -574,8 +596,10 @@ El backend está preparado para desplegarse en [Render](https://render.com):
   Render, fijar `CORS_ORIGIN` con la URL del frontend y verificar
   `curl https://<api-url>/api/health`.
 
-El despliegue efectivo en la plataforma es un paso manual pendiente. El
-frontend en Vercel se desplegará cuando exista `apps/web`.
+El despliegue efectivo en la plataforma es un paso manual pendiente. El frontend
+ya está en `apps/web` y `apps/web/vercel.json` contiene la configuración para
+Vercel (build del workspace y rewrites de React Router); falta ejecutar el deploy
+y fijar `VITE_API_URL` / `CORS_ORIGIN`.
 
 ## Modelo de datos
 

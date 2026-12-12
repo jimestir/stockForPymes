@@ -1116,6 +1116,19 @@ components:
           type: string
           format: uuid
           nullable: true
+        category:
+          type: object
+          nullable: true
+          description: >-
+            Categoría del producto (id y nombre). La web la usa para construir
+            el filtro por categoría del comparador.
+          required: [id, name]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
     InventoryItem:
       type: object
       required:

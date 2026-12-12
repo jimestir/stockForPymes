@@ -23,12 +23,44 @@ export interface RegisterPayload {
   role: 'CLIENT';
 }
 
+export interface Category {
+  id: string;
+  name: string;
+}
+
 export interface Product {
   id: string;
   name: string;
   description: string | null;
   ean: string | null;
+  requiresPrescription: boolean;
   categoryId: string | null;
+  category: Category | null;
+}
+
+export interface SearchResultRow {
+  productId: string;
+  productName: string;
+  productEan: string | null;
+  requiresPrescription: boolean;
+  pharmacyId: string;
+  pharmacyName: string;
+  cp: string;
+  stock: number;
+  price: number;
+  lat: number | null;
+  lng: number | null;
+}
+
+export interface CartItem {
+  pharmacyId: string;
+  pharmacyName: string;
+  productId: string;
+  productName: string;
+  price: number;
+  stock: number;
+  quantity: number;
+  cp?: string;
 }
 
 export interface InventoryItem {

@@ -2,7 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
+import { CartProvider } from './context/CartContext'
 import HomePage from './pages/HomePage'
+import CartPage from './pages/CartPage'
 import InventoryPage from './pages/InventoryPage'
 import LivePage from './pages/LivePage'
 import AdminPharmaciesPage from './pages/AdminPharmaciesPage'
@@ -12,25 +14,28 @@ import RegisterPage from './pages/RegisterPage'
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route element={<ProtectedRoute />}>
-              <Route path="/" element={<HomePage />} />
+      <CartProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route element={<ProtectedRoute roles={['CLIENT']} />}>
+                <Route path="/cart" element={<CartPage />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={['PHARMACY']} />}>
+                <Route path="/inventory" element={<InventoryPage />} />
+                <Route path="/live" element={<LivePage />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={['ADMIN']} />}>
+                <Route path="/admin/pharmacies" element={<AdminPharmaciesPage />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
-            <Route element={<ProtectedRoute roles={['PHARMACY']} />}>
-              <Route path="/inventory" element={<InventoryPage />} />
-              <Route path="/live" element={<LivePage />} />
-            </Route>
-            <Route element={<ProtectedRoute roles={['ADMIN']} />}>
-              <Route path="/admin/pharmacies" element={<AdminPharmaciesPage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+          </Routes>
+        </BrowserRouter>
+      </CartProvider>
     </AuthProvider>
   )
 }
