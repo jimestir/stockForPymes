@@ -8,13 +8,26 @@
   ],
   "scripts": {
     "dev:api": "npm run dev -w @stock-pymes/api",
+    "dev:web": "npm run dev -w @stock-pymes/web",
+    "build:web": "npm run build -w @stock-pymes/web",
+    "lint:web": "npm run lint -w @stock-pymes/web",
+    "test": "npm test -w @stock-pymes/api",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "db:logs": "docker compose logs -f postgres"
+    "db:logs": "docker compose logs -f postgres",
+    "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma",
+    "db:deploy": "npm run prisma:deploy -w @stock-pymes/api",
+    "db:admin": "npm run db:admin -w @stock-pymes/api",
+    "db:seed": "npm run db:seed -w @stock-pymes/api",
+    "db:demo": "npm run db:demo -w @stock-pymes/api"
   },
   "allowScripts": {
     "@prisma/engines@6.19.3": true,
     "prisma@6.19.3": true,
-    "@prisma/client@6.19.3": true
+    "@prisma/client@6.19.3": true,
+    "esbuild@0.28.2": true
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3"
   }
 }

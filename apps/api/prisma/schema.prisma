@@ -7,20 +7,108 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  CLIENT
+  PHARMACY
+  ADMIN
+}
+
+enum PharmacyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+  PICKED_UP
+  NOT_PICKED_UP
+}
+
+enum ReservationGroupStatus {
+  CONFIRMED
+  PARTIALLY_PICKED_UP
+  PICKED_UP
+  CANCELLED
+  EXPIRED
+}
+
 model Pharmacy {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String         @id @default(uuid()) @db.Uuid
   name      String
   address   String
   cp        String
   lat       Float?
   lng       Float?
   phone     String?
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  description String?
+  imageUrl  String?        @map("image_url")
+  status    PharmacyStatus @default(PENDING) @map("status")
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
 
-  users User[]
+  users     User[]
+  inventory Inventory[]
+  reservations      Reservation[]
+  reservationGroups ReservationGroup[]
 
+  @@index([cp])
+  @@index([status])
   @@map("pharmacies")
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  ean         String? @unique @map("ean")
+  // Medicamento sujeto a prescripción médica: visible en el buscador, pero no reservable (RDL 1/2015).
+  requiresPrescription Boolean @default(false) @map("requires_prescription")
+  categoryId  String? @map("category_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  category  Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  inventory Inventory[]
+  reservations Reservation[]
+
+  @@index([name])
+  @@index([categoryId])
+  // Búsqueda ILIKE '%texto%' (pg_trgm). La extensión se crea en la migración.
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
+  @@map("products")
+}
+
+model Inventory {
+  id         String   @id @default(uuid()) @db.Uuid
+  pharmacyId String   @map("pharmacy_id") @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  stock      Int      @default(0)
+  price      Decimal  @db.Decimal(10, 2)
+  version    Int      @default(1) //  contron de concurrencia (para evitar la compras simultaneas entre usuarios)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([pharmacyId, productId])
+  @@index([productId])
+  @@index([pharmacyId])
+  @@map("inventory")
 }
 
 model User {
@@ -28,12 +116,58 @@ model User {
   email        String   @unique
   passwordHash String   @map("password_hash")
   name         String
-  role         String   @default("CLIENT")
+  role         UserRole   @default(CLIENT)
+  phone        String?
   pharmacyId   String?  @map("pharmacy_id") @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   pharmacy Pharmacy? @relation(fields: [pharmacyId], references: [id], onDelete: SetNull)
+  reservations      Reservation[]
+  reservationGroups ReservationGroup[]
 
   @@map("users")
+}
+
+model ReservationGroup {
+  id         String                 @id @default(uuid()) @db.Uuid
+  userId     String                 @map("user_id") @db.Uuid
+  pharmacyId String                 @map("pharmacy_id") @db.Uuid
+  status     ReservationGroupStatus @default(CONFIRMED)
+  expiresAt  DateTime               @map("expires_at")
+  createdAt  DateTime               @default(now()) @map("created_at")
+  updatedAt  DateTime               @updatedAt @map("updated_at")
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pharmacy Pharmacy      @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  items    Reservation[]
+
+  @@index([userId])
+  @@index([pharmacyId, status])
+  @@index([status, expiresAt])
+  @@map("reservation_groups")
+}
+
+model Reservation {
+  id         String            @id @default(uuid()) @db.Uuid
+  groupId    String            @map("group_id") @db.Uuid
+  userId     String            @map("user_id") @db.Uuid
+  pharmacyId String            @map("pharmacy_id") @db.Uuid
+  productId  String            @map("product_id") @db.Uuid
+  quantity   Int               @default(1)
+  status     ReservationStatus @default(CONFIRMED)
+  expiresAt  DateTime          @map("expires_at")
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  group    ReservationGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pharmacy Pharmacy         @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  product  Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@index([userId])
+  @@index([pharmacyId, status])
+  @@index([status, expiresAt])
+  @@map("reservations")
 }
