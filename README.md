@@ -209,6 +209,10 @@ verificar la farmacia (endpoint `POST /api/pharmacies/:id/users`, en la rama
 panel de farmacia en local, crea la cuenta con ese endpoint o con
 `docs/requests.http`.
 
+Para no tener que registrar cuentas a mano, ejecuta `npm run db:demo`: crea
+clientes y usuarios de farmacia con contraseñas conocidas. La tabla de cuentas
+está en `docs/FRONTEND-QA.md`.
+
 ### Rutas del frontend
 
 | Ruta | Acceso | Contenido |
@@ -563,6 +567,7 @@ En la raíz del monorepo:
 | `npm run db:deploy` | Aplica las migraciones en producción (`prisma migrate deploy`). |
 | `npm run db:admin` | Crea o promociona el usuario administrador. |
 | `npm run db:seed` | Carga los datos de demo: 5 categorías, 10 productos, 8 farmacias (6 aprobadas, 1 pendiente y 1 rechazada) e inventario en 6 farmacias. |
+| `npm run db:demo` | Crea o restablece cuentas de demo (clientes y farmacias) para probar la interfaz. Solo desarrollo. |
 
 En `apps/api`:
 
@@ -576,6 +581,7 @@ En `apps/api`:
 | `npm run test:watch` | Ejecuta las pruebas en modo watch. |
 | `npm run clean` | Elimina la carpeta `dist/`. |
 | `npm run db:seed` | Carga los datos de demo. |
+| `npm run db:demo` | Crea las cuentas de demo (solo desarrollo). |
 
 ## Despliegue en producción
 

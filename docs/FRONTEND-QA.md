@@ -2,7 +2,8 @@
 
 ## Preparación
 
-1. Ejecutar `npm run db:up`, `npm run db:migrate` y `npm run db:seed`.
+1. Ejecutar `npm run db:up`, `npm run db:migrate`, `npm run db:seed` y
+   `npm run db:demo` (este último crea las cuentas de prueba).
 2. Arrancar la API con `npm run dev:api`.
 3. En otra terminal, arrancar el frontend con `npm run dev:web`.
 4. Abrir `http://localhost:5173`.
@@ -18,6 +19,25 @@
 - **10 productos** en 5 categorías, con productos que requieren receta y filas con
   stock 0 (La Latina, Retiro y Salamanca) para comprobar los badges del comparador.
 - Volver a ejecutar el seed restablece stock y precios de demo.
+
+## Cuentas de demo
+
+`npm run db:demo` crea o restablece las cuentas de prueba con `upsert` (no
+duplica). Es un script **solo para desarrollo**; no debe ejecutarse en producción.
+
+| Rol | Email | Contraseña | Qué probar |
+| --- | --- | --- | --- |
+| CLIENT | `cliente.demo@example.com` | `secreto123` | Comparador y carrito (misma cuenta que `docs/requests.http`) |
+| CLIENT | `maria.garcia@demo.local` | `Demo1234!` | Segunda cuenta, carrito independiente |
+| CLIENT | `juan.lopez@demo.local` | `Demo1234!` | Cliente sin teléfono |
+| PHARMACY | `farmacia.central@demo.local` | `Demo1234!` | Inventario de Farmacia Central (APPROVED) |
+| PHARMACY | `farmacia.latina@demo.local` | `Demo1234!` | Inventario de Farmacia La Latina (APPROVED) |
+| PHARMACY | `farmacia.retiro@demo.local` | `Demo1234!` | Inventario de Farmacia Retiro (APPROVED) |
+| PHARMACY | `farmacia.lavapies@demo.local` | `Demo1234!` | Farmacia PENDING: entra al panel pero no aparece en el comparador |
+| ADMIN | `admin@stockpymes.local` | `Admin1234!` | Moderación de farmacias (se crea con `npm run db:admin`) |
+
+El script asume que `npm run db:seed` ya se ha ejecutado; si falta alguna
+farmacia, avisa y omite esa cuenta.
 
 ## Flujos a verificar
 
