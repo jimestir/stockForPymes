@@ -26,6 +26,8 @@ const pharmacySelect = {
   lat: true,
   lng: true,
   phone: true,
+  description: true,
+  imageUrl: true,
   status: true,
   createdAt: true,
   updatedAt: true,
@@ -35,6 +37,7 @@ pharmaciesRouter.get("/", async (req, res) => {
   try {
     const status =
       typeof req.query.status === "string" ? req.query.status.trim() : undefined;
+    const cp = typeof req.query.cp === "string" ? req.query.cp.trim() : undefined;
 
     if (status && !pharmacyStatusSchema.safeParse(status).success) {
       res.status(400).json({ error: "status must be PENDING, APPROVED or REJECTED" });
@@ -42,7 +45,10 @@ pharmaciesRouter.get("/", async (req, res) => {
     }
 
     const pharmacies = await prisma.pharmacy.findMany({
-      where: status ? { status: status as "PENDING" | "APPROVED" | "REJECTED" } : {},
+      where: {
+        ...(status ? { status: status as "PENDING" | "APPROVED" | "REJECTED" } : {}),
+        ...(cp ? { cp } : {}),
+      },
       select: pharmacySelect,
       orderBy: { name: "asc" },
     });

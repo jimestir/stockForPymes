@@ -14,7 +14,9 @@ los endpoints que consume. Stack: **React + Vite + TypeScript + React Router**.
   `HomePage` pública, filtros por producto/categoría/CP y orden por precio,
   carrito multi-farmacia con persistencia y `CartPage` mínima; el mapa y la
   confirmación de reservas quedan para los sprints 11 y 12).
-- **Sprint 11 — Farmacias y mapa** ⏳ pendiente.
+- **Sprint 11 — Farmacias y mapa** ✅ (página pública `/pharmacies` con filtro
+  por CP, listado y mapa sincronizados, ficha de detalle con Leaflet/OpenStreetMap
+  y enlace al comparador filtrado; el comparador incorpora el toggle Tabla/Mapa).
 - **Sprint 12 — Carrito y reservas** ⏳ pendiente.
 - **Sprint 13 — Panel de farmacia** ✅ (inventario propio con resaltado de stock
   bajo y panel de actividad en vivo por SSE, ambos protegidos por rol `PHARMACY`).
@@ -120,19 +122,24 @@ persiste al recargar y solo lo usa `CLIENT`; `npm run build:web` y
 
 ---
 
-## Sprint 11 — Farmacias y mapa
+## Sprint 11 — Farmacias y mapa ✅
 
 **Objetivo:** localizar farmacias y ver su detalle.
 
 **Tareas:**
-- `PharmaciesPage`: listado filtrable por CP.
-- `PharmacyMap` con **Leaflet + OpenStreetMap** (marcadores por `lat/lng`).
-- `PharmacyDetailModal`: dirección, teléfono, productos disponibles, acción "Ver stock".
-- Sincronizar selección lista ↔ mapa.
+- `PharmaciesPage`: listado público filtrable por CP, con estados de carga, vacío y error.
+- `PharmaciesMap` con **Leaflet + OpenStreetMap**: un marcador por farmacia y
+  sincronización de la selección lista ↔ mapa.
+- `PharmacyDetailModal`: imagen, descripción, dirección, teléfonos, coordenadas,
+  mapa y acción "Ver stock en el comparador".
+- `SearchMap` en `HomePage` con toggle Tabla/Mapa.
+- `GET /api/pharmacies` admite `cp`; el modelo `Pharmacy` incorpora
+  `description` e `imageUrl`.
 
-**API usada:** `GET /api/pharmacies`, `GET /api/pharmacies/:id`.
+**API usada:** `GET /api/pharmacies?status=APPROVED&cp=...`, `GET /api/search?pharmacyId=...`.
 
-**Criterio de hecho:** el mapa muestra marcadores; al pulsar una farmacia se ve su detalle.
+**Criterio de hecho:** el mapa muestra marcadores; al pulsar una farmacia se ve su
+detalle y "Ver stock" abre el comparador con esa farmacia preseleccionada.
 
 ---
 

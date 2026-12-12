@@ -217,14 +217,17 @@ está en `docs/FRONTEND-QA.md`.
 
 | Ruta | Acceso | Contenido |
 |---|---|---|
-| `/` | Público | Comparador: búsqueda por producto, categoría y CP, orden por precio y carrito |
+| `/` | Público | Comparador: búsqueda por producto, categoría, farmacia y CP, orden por precio, tabla/mapa y carrito |
+| `/pharmacies` | Público | Listado de farmacias aprobadas con filtro por CP, mapa y ficha de detalle |
 | `/login`, `/register` | Público | Inicio de sesión y registro de clientes |
 | `/cart` | `CLIENT` | Carrito agrupado por farmacia (la reserva llega en el Sprint 12) |
 | `/inventory`, `/live` | `PHARMACY` | Inventario propio y panel de actividad en vivo |
 | `/admin/pharmacies` | `ADMIN` | Moderación de farmacias |
 
-El comparador es público: se puede consultar sin sesión, pero solo una cuenta
-`CLIENT` puede añadir productos al carrito. El carrito se guarda en
+El comparador y la página de farmacias son públicos: se pueden consultar sin
+sesión, pero solo una cuenta `CLIENT` puede añadir productos al carrito. La
+ficha de una farmacia enlaza al comparador filtrado (`/?pharmacyId=...`). El
+carrito se guarda en
 `localStorage` (`stockpymes.cart.v1`) y se vacía al cerrar sesión.
 
 ## Endpoints de la API

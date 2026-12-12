@@ -44,6 +44,8 @@ model Pharmacy {
   lat       Float?
   lng       Float?
   phone     String?
+  description String?
+  imageUrl  String?        @map("image_url")
   status    PharmacyStatus @default(PENDING) @map("status")
   createdAt DateTime       @default(now()) @map("created_at")
   updatedAt DateTime       @updatedAt @map("updated_at")

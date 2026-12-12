@@ -130,6 +130,9 @@ Content-Type: application/json
 GET {{baseUrl}}/pharmacies?status=PENDING
 Authorization: Bearer {{loginAdmin.response.body.token}}
 
+### 15b. Farmacias aprobadas de un CP (público)
+GET {{baseUrl}}/pharmacies?status=APPROVED&cp=28001
+
 ### 16. Buscar producto por EAN
 GET {{baseUrl}}/products?ean=8412345678901
 

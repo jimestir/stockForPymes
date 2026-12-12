@@ -1,27 +1,65 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { SearchMap } from '../components/SearchMap';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { ApiError, apiFetch } from '../lib/api';
-import type { Category, Product, SearchResultRow } from '../types';
+import type { Category, Pharmacy, Product, SearchResultRow } from '../types';
 
 type Sort = 'price_asc' | 'price_desc';
+
+type SearchFilters = {
+  q: string;
+  cp: string;
+  categoryId: string;
+  pharmacyId: string;
+  sort: Sort;
+};
 
 export default function HomePage() {
   const { user } = useAuth();
   const { addItem } = useCart();
+  const [searchParams] = useSearchParams();
   const [q, setQ] = useState('');
   const [cp, setCp] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [pharmacyId, setPharmacyId] = useState('');
   const [sort, setSort] = useState<Sort>('price_asc');
   const [categories, setCategories] = useState<Category[]>([]);
+  const [pharmacies, setPharmacies] = useState<Pharmacy[]>([]);
   const [rows, setRows] = useState<SearchResultRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [view, setView] = useState<'table' | 'map'>('table');
 
   const isClient = user?.role === 'CLIENT';
+  const canReserve = useMemo(() => user?.role === 'CLIENT', [user]);
+
+  const runSearch = useCallback(async (filters: SearchFilters) => {
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const params = new URLSearchParams();
+      if (filters.q.trim()) params.set('q', filters.q.trim());
+      if (filters.cp.trim()) params.set('cp', filters.cp.trim());
+      if (filters.categoryId) params.set('categoryId', filters.categoryId);
+      if (filters.pharmacyId) params.set('pharmacyId', filters.pharmacyId);
+      params.set('sort', filters.sort);
+      const data = await apiFetch<SearchResultRow[]>(`/api/search?${params.toString()}`);
+      setRows(data);
+      if (data.length === 0) {
+        setMessage('Sin resultados para esa búsqueda.');
+      }
+    } catch (cause) {
+      setRows([]);
+      setError(cause instanceof ApiError ? cause.message : 'No se pudo realizar la búsqueda.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     apiFetch<Product[]>('/api/products')
@@ -37,30 +75,40 @@ export default function HomePage() {
       .catch(() => setCategories([]));
   }, []);
 
-  const canReserve = useMemo(() => user?.role === 'CLIENT', [user]);
+  useEffect(() => {
+    apiFetch<Pharmacy[]>('/api/pharmacies?status=APPROVED')
+      .then(setPharmacies)
+      .catch(() => setPharmacies([]));
+  }, []);
 
-  const onSearch = async (event?: FormEvent<HTMLFormElement>) => {
-    event?.preventDefault();
-    setLoading(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const params = new URLSearchParams();
-      if (q.trim()) params.set('q', q.trim());
-      if (cp.trim()) params.set('cp', cp.trim());
-      if (categoryId) params.set('categoryId', categoryId);
-      params.set('sort', sort);
-      const data = await apiFetch<SearchResultRow[]>(`/api/search?${params.toString()}`);
-      setRows(data);
-      if (data.length === 0) {
-        setMessage('Sin resultados para esa búsqueda.');
-      }
-    } catch (cause) {
-      setRows([]);
-      setError(cause instanceof ApiError ? cause.message : 'No se pudo realizar la búsqueda.');
-    } finally {
-      setLoading(false);
+  // Permite llegar al comparador con filtros en la URL, por ejemplo desde el
+  // botón "Ver stock" de la ficha de una farmacia (/?pharmacyId=...).
+  useEffect(() => {
+    const initial: SearchFilters = {
+      q: searchParams.get('q') ?? '',
+      cp: searchParams.get('cp') ?? '',
+      categoryId: searchParams.get('categoryId') ?? '',
+      pharmacyId: searchParams.get('pharmacyId') ?? '',
+      sort: searchParams.get('sort') === 'price_desc' ? 'price_desc' : 'price_asc'
+    };
+
+    setQ(initial.q);
+    setCp(initial.cp);
+    setCategoryId(initial.categoryId);
+    setPharmacyId(initial.pharmacyId);
+    setSort(initial.sort);
+
+    const hasFilters =
+      initial.q || initial.cp || initial.categoryId || initial.pharmacyId;
+    if (hasFilters) {
+      void runSearch(initial);
     }
+    // Se aplica al montar y cuando cambian los parámetros de la URL.
+  }, [searchParams, runSearch]);
+
+  const onSearch = (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    void runSearch({ q, cp, categoryId, pharmacyId, sort });
   };
 
   const addToCart = (row: SearchResultRow) => {
@@ -125,6 +173,17 @@ export default function HomePage() {
           </select>
         </label>
         <label>
+          Farmacia
+          <select value={pharmacyId} onChange={(event) => setPharmacyId(event.target.value)}>
+            <option value="">Todas las farmacias</option>
+            {pharmacies.map((pharmacy) => (
+              <option key={pharmacy.id} value={pharmacy.id}>
+                {pharmacy.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Código postal
           <input value={cp} onChange={(event) => setCp(event.target.value)} placeholder="28013" />
         </label>
@@ -158,67 +217,88 @@ export default function HomePage() {
         </p>
       )}
       {user && !canReserve && (
-        <p className="muted">
-          El carrito solo está disponible para cuentas de cliente.
-        </p>
+        <p className="muted">El carrito solo está disponible para cuentas de cliente.</p>
       )}
 
-      <div className="card table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Producto</th>
-              <th>Farmacia</th>
-              <th>CP</th>
-              <th>Stock</th>
-              <th>Precio</th>
-              <th aria-label="Acciones" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={`${row.pharmacyId}-${row.productId}`}>
-                <td>
-                  {row.productName}
-                  {row.requiresPrescription && (
-                    <span className="badge warn badge-inline">Requiere receta</span>
-                  )}
-                </td>
-                <td>{row.pharmacyName}</td>
-                <td>{row.cp}</td>
-                <td>
-                  <span className={row.stock > 0 ? 'badge ok' : 'badge warn'}>{row.stock}</span>
-                </td>
-                <td>{row.price.toFixed(2)} €</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn small"
-                    disabled={row.stock < 1 || row.requiresPrescription || !canReserve}
-                    title={
-                      row.requiresPrescription
-                        ? 'Este producto requiere receta'
-                        : !canReserve
-                          ? 'Solo los clientes pueden añadir al carrito'
-                          : undefined
-                    }
-                    onClick={() => addToCart(row)}
-                  >
-                    Al carrito
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && !loading && (
+      {rows.length > 0 && (
+        <div className="view-toggle">
+          <button
+            type="button"
+            className={`btn small ${view === 'table' ? '' : 'ghost'}`}
+            onClick={() => setView('table')}
+          >
+            Tabla
+          </button>
+          <button
+            type="button"
+            className={`btn small ${view === 'map' ? '' : 'ghost'}`}
+            onClick={() => setView('map')}
+          >
+            Mapa
+          </button>
+        </div>
+      )}
+
+      {view === 'map' && rows.length > 0 ? (
+        <SearchMap rows={rows} canReserve={canReserve} onReserve={addToCart} />
+      ) : (
+        <div className="card table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={6} className="muted center">
-                  Ejecuta una búsqueda para comparar stock y precios entre farmacias.
-                </td>
+                <th>Producto</th>
+                <th>Farmacia</th>
+                <th>CP</th>
+                <th>Stock</th>
+                <th>Precio</th>
+                <th aria-label="Acciones" />
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={`${row.pharmacyId}-${row.productId}`}>
+                  <td>
+                    {row.productName}
+                    {row.requiresPrescription && (
+                      <span className="badge warn badge-inline">Requiere receta</span>
+                    )}
+                  </td>
+                  <td>{row.pharmacyName}</td>
+                  <td>{row.cp}</td>
+                  <td>
+                    <span className={row.stock > 0 ? 'badge ok' : 'badge warn'}>{row.stock}</span>
+                  </td>
+                  <td>{row.price.toFixed(2)} €</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn small"
+                      disabled={row.stock < 1 || row.requiresPrescription || !canReserve}
+                      title={
+                        row.requiresPrescription
+                          ? 'Este producto requiere receta'
+                          : !canReserve
+                            ? 'Solo los clientes pueden añadir al carrito'
+                            : undefined
+                      }
+                      onClick={() => addToCart(row)}
+                    >
+                      Al carrito
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && !loading && (
+                <tr>
+                  <td colSpan={6} className="muted center">
+                    Ejecuta una búsqueda para comparar stock y precios entre farmacias.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
