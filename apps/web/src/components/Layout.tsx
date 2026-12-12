@@ -9,8 +9,11 @@ interface NavItem {
   end?: boolean;
 }
 
-// Enlace público: la home es el comparador y se ve también sin sesión.
-const PUBLIC_NAV: NavItem[] = [{ to: '/', label: 'Comparador', end: true }];
+// Enlaces públicos: la home es el comparador y se ven también sin sesión.
+const PUBLIC_NAV: NavItem[] = [
+  { to: '/', label: 'Comparador', end: true },
+  { to: '/pharmacies', label: 'Farmacias' },
+];
 
 // Navegación por rol. Es una función para poder usar el contador del carrito
 // en la etiqueta sin romper la configuración centralizada.
@@ -25,7 +28,7 @@ const ROLE_NAV: Record<UserRole, (cartCount: number) => NavItem[]> = {
     { to: '/inventory', label: 'Inventario' },
     { to: '/live', label: 'En vivo' },
   ],
-  ADMIN: () => [...PUBLIC_NAV, { to: '/admin/pharmacies', label: 'Farmacias' }],
+  ADMIN: () => [...PUBLIC_NAV, { to: '/admin/pharmacies', label: 'Moderación' }],
 };
 
 export default function Layout() {

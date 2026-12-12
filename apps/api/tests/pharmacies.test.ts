@@ -32,6 +32,8 @@ const pharmacyRow = {
   lat: 40.4168,
   lng: -3.7038,
   phone: '910000001',
+  description: 'Farmacia de demostración',
+  imageUrl: 'https://example.com/pharmacy.jpg',
   status: 'APPROVED',
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z')
@@ -86,6 +88,32 @@ describe('GET /api/pharmacies', () => {
     expect(response.status).toBe(200);
     expect(mocks.prisma.pharmacy.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { status: 'PENDING' } })
+    );
+  });
+
+  it('filters pharmacies by postal code', async () => {
+    mocks.prisma.pharmacy.findMany.mockResolvedValue([]);
+
+    const response = await request(createTestApp())
+      .get('/api/pharmacies')
+      .query({ cp: '28001' });
+
+    expect(response.status).toBe(200);
+    expect(mocks.prisma.pharmacy.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { cp: '28001' } })
+    );
+  });
+
+  it('combines status and postal code filters', async () => {
+    mocks.prisma.pharmacy.findMany.mockResolvedValue([]);
+
+    const response = await request(createTestApp())
+      .get('/api/pharmacies')
+      .query({ status: 'APPROVED', cp: '28005' });
+
+    expect(response.status).toBe(200);
+    expect(mocks.prisma.pharmacy.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: 'APPROVED', cp: '28005' } })
     );
   });
 

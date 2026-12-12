@@ -9,6 +9,8 @@ export const pharmacyCreateSchema = z.object({
   lat: z.number().optional(),
   lng: z.number().optional(),
   phone: z.string().optional(),
+  description: z.string().max(500).optional(),
+  imageUrl: z.url().optional(),
   status: pharmacyStatusSchema.optional()
 });
 
@@ -19,6 +21,8 @@ export const pharmacyUpdateSchema = z.object({
   lat: z.number().optional(),
   lng: z.number().optional(),
   phone: z.string().optional(),
+  description: z.string().max(500).optional(),
+  imageUrl: z.url().optional(),
   status: pharmacyStatusSchema.optional()
 });
 

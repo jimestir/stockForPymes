@@ -96,6 +96,8 @@ export interface Pharmacy {
   lat: number | null;
   lng: number | null;
   phone: string | null;
+  description: string | null;
+  imageUrl: string | null;
   status: PharmacyStatus;
   createdAt: string;
   updatedAt: string;

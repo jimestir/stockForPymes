@@ -166,6 +166,12 @@ paths:
           description: Filtra farmacias por estado (ADMIN).
           schema:
             $ref: '#/components/schemas/PharmacyStatus'
+        - name: cp
+          in: query
+          description: Filtra por código postal exacto.
+          schema:
+            type: string
+            example: '28001'
       responses:
         '200':
           description: Farmacias ordenadas por nombre.
@@ -1044,6 +1050,13 @@ components:
         phone:
           type: string
           nullable: true
+        description:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          format: uri
+          nullable: true
         status:
           $ref: '#/components/schemas/PharmacyStatus'
         createdAt:
@@ -1071,6 +1084,12 @@ components:
           type: number
         phone:
           type: string
+        description:
+          type: string
+          maxLength: 500
+        imageUrl:
+          type: string
+          format: uri
         status:
           $ref: '#/components/schemas/PharmacyStatus'
     PharmacyUpdateRequest:
@@ -1091,6 +1110,12 @@ components:
           type: number
         phone:
           type: string
+        description:
+          type: string
+          maxLength: 500
+        imageUrl:
+          type: string
+          format: uri
         status:
           $ref: '#/components/schemas/PharmacyStatus'
     Product:

@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import HomePage from './pages/HomePage'
+import PharmaciesPage from './pages/PharmaciesPage'
 import CartPage from './pages/CartPage'
 import InventoryPage from './pages/InventoryPage'
 import LivePage from './pages/LivePage'
@@ -19,6 +20,7 @@ export default function App() {
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<HomePage />} />
+              <Route path="/pharmacies" element={<PharmaciesPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route element={<ProtectedRoute roles={['CLIENT']} />}>

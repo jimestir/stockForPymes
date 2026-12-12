@@ -81,8 +81,19 @@ type DemoPharmacy = {
   lat: number;
   lng: number;
   phone: string;
+  description: string;
+  imageUrl: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
 };
+
+// Imágenes de demostración alojadas en Unsplash. El frontend muestra una
+// imagen de respaldo si alguna no carga.
+const PHARMACY_IMAGE_1 =
+  'https://images.unsplash.com/photo-1585435557343-3b092031a831?w=800&h=500&fit=crop';
+const PHARMACY_IMAGE_2 =
+  'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=800&h=500&fit=crop';
+const PHARMACY_IMAGE_3 =
+  'https://images.unsplash.com/photo-1576602976047-174e57a47881?w=800&h=500&fit=crop';
 
 // Las farmacias PENDING/REJECTED no aparecen en el comparador; se incluyen para
 // poder probar los filtros y la moderación del panel de ADMIN.
@@ -94,6 +105,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.4168,
     lng: -3.7038,
     phone: '910000001',
+    description:
+      'Farmacia histórica en el centro de Madrid, con atención personalizada y un amplio catálogo de parafarmacia.',
+    imageUrl: PHARMACY_IMAGE_1,
     status: 'APPROVED'
   },
   {
@@ -103,6 +117,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.425,
     lng: -3.69,
     phone: '910000002',
+    description:
+      'Tu farmacia de barrio en el distrito de Retiro, con consejo farmacéutico diario y servicio de proximidad.',
+    imageUrl: PHARMACY_IMAGE_2,
     status: 'APPROVED'
   },
   {
@@ -112,6 +129,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.4118,
     lng: -3.7095,
     phone: '910000003',
+    description:
+      'Farmacia de proximidad en el casco histórico, especializada en dermocosmética y cuidado diario.',
+    imageUrl: PHARMACY_IMAGE_3,
     status: 'APPROVED'
   },
   {
@@ -121,6 +141,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.4313,
     lng: -3.687,
     phone: '910000004',
+    description:
+      'Farmacia en el barrio de Salamanca con formulación magistral y asesoramiento farmacéutico experto.',
+    imageUrl: PHARMACY_IMAGE_1,
     status: 'APPROVED'
   },
   {
@@ -130,6 +153,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.4354,
     lng: -3.7188,
     phone: '910000005',
+    description:
+      'Farmacia universitaria junto al campus de Moncloa, con horario ampliado y atención al estudiante.',
+    imageUrl: PHARMACY_IMAGE_2,
     status: 'REJECTED'
   },
   {
@@ -139,6 +165,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.4329,
     lng: -3.7047,
     phone: '910000006',
+    description:
+      'Farmacia familiar en Chamberí, con seguimiento farmacoterapéutico y medición de parámetros de salud.',
+    imageUrl: PHARMACY_IMAGE_3,
     status: 'APPROVED'
   },
   {
@@ -148,6 +177,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.4093,
     lng: -3.7049,
     phone: '910000007',
+    description:
+      'Farmacia multicultural en Lavapiés, con atención en varios idiomas y una completa línea de parafarmacia.',
+    imageUrl: PHARMACY_IMAGE_1,
     status: 'PENDING'
   },
   {
@@ -157,6 +189,9 @@ const PHARMACIES: DemoPharmacy[] = [
     lat: 40.421,
     lng: -3.6786,
     phone: '910000008',
+    description:
+      'Farmacia junto al parque del Retiro, especializada en cuidado respiratorio y bienestar.',
+    imageUrl: PHARMACY_IMAGE_2,
     status: 'APPROVED'
   }
 ];
@@ -270,6 +305,8 @@ async function main() {
             lat: item.lat,
             lng: item.lng,
             phone: item.phone,
+            description: item.description,
+            imageUrl: item.imageUrl,
             status: item.status
           }
         })
