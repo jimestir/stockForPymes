@@ -17,7 +17,9 @@ los endpoints que consume. Stack: **React + Vite + TypeScript + React Router**.
 - **Sprint 11 — Farmacias y mapa** ✅ (página pública `/pharmacies` con filtro
   por CP, listado y mapa sincronizados, ficha de detalle con Leaflet/OpenStreetMap
   y enlace al comparador filtrado; el comparador incorpora el toggle Tabla/Mapa).
-- **Sprint 12 — Carrito y reservas** ⏳ pendiente.
+- **Sprint 12 — Carrito y reservas** ✅ (checkout por farmacia, página
+  `/reservations` con cuenta atrás de 30 min, cancelación total/parcial y
+  recogida total/parcial para farmacia y admin).
 - **Sprint 13 — Panel de farmacia** ✅ (inventario propio con resaltado de stock
   bajo y panel de actividad en vivo por SSE, ambos protegidos por rol `PHARMACY`).
 - **Sprint 14 — Admin, QA y despliegue** 🟡 en curso (moderación de farmacias,
@@ -143,20 +145,24 @@ detalle y "Ver stock" abre el comparador con esa farmacia preseleccionada.
 
 ---
 
-## Sprint 12 — Carrito y reservas
+## Sprint 12 — Carrito y reservas ✅
 
 **Objetivo:** completar el flujo ROPO (reservar y recoger en tienda).
 
 **Tareas:**
-- `CartPage`: líneas, cantidades, total estimado, aviso **"expira en 30 min"** (o el TTL decidido).
-- Confirmar reserva → `POST /api/reservations/groups`; vaciar carrito; redirigir.
-- `ReservationsPage`: tarjetas con estado (ACTIVA / RECOGIDA / EXPIRADA), cuenta atrás y cancelar.
-- Cancelar → `POST /api/reservations/groups/:id/cancel`.
-- Manejo de error de stock insuficiente (409).
+- `CartPage`: checkout por farmacia con `POST /api/reservations/groups`, vaciado
+  del grupo reservado, redirección a reservas y aviso del TTL de 30 minutos.
+- `ReservationsPage`: tarjetas por grupo con estado traducido, cuenta atrás en
+  vivo, datos del cliente para farmacia/admin y refresco silencioso cada minuto.
+- CLIENT: cancelación total y por líneas seleccionadas.
+- PHARMACY/ADMIN: recogida total y parcial; las líneas no recogidas vuelven al stock.
+- Errores de negocio (409/404) traducidos a mensajes accionables.
 
-**API usada:** reservas (grupos, cancel, pickup).
+**API usada:** `GET/POST /api/reservations/groups`,
+`POST /api/reservations/groups/:id/cancel`, `POST /api/reservations/groups/:id/pickup`.
 
-**Criterio de hecho:** se puede reservar, ver la cuenta atrás y cancelar; el estado se actualiza sin recargar.
+**Criterio de hecho:** se puede reservar, ver la cuenta atrás, cancelar total o
+parcialmente y registrar la recogida desde la farmacia.
 
 ---
 

@@ -27,8 +27,13 @@ const ROLE_NAV: Record<UserRole, (cartCount: number) => NavItem[]> = {
     ...PUBLIC_NAV,
     { to: '/inventory', label: 'Inventario' },
     { to: '/live', label: 'En vivo' },
+    { to: '/reservations', label: 'Reservas' },
   ],
-  ADMIN: () => [...PUBLIC_NAV, { to: '/admin/pharmacies', label: 'Moderación' }],
+  ADMIN: () => [
+    ...PUBLIC_NAV,
+    { to: '/admin/pharmacies', label: 'Moderación' },
+    { to: '/reservations', label: 'Reservas' },
+  ],
 };
 
 export default function Layout() {

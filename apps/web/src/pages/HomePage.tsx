@@ -19,7 +19,7 @@ type SearchFilters = {
 
 export default function HomePage() {
   const { user } = useAuth();
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
   const [searchParams] = useSearchParams();
   const [q, setQ] = useState('');
   const [cp, setCp] = useState('');
@@ -36,6 +36,17 @@ export default function HomePage() {
 
   const isClient = user?.role === 'CLIENT';
   const canReserve = useMemo(() => user?.role === 'CLIENT', [user]);
+
+  // Cantidad de cada producto/farmacia que ya está en el carrito. Se usa solo
+  // para mostrar el stock disponible de forma visual; el stock real no cambia
+  // hasta que se crea la reserva.
+  const cartQuantities = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of items) {
+      map.set(`${item.pharmacyId}:${item.productId}`, item.quantity);
+    }
+    return map;
+  }, [items]);
 
   const runSearch = useCallback(async (filters: SearchFilters) => {
     setLoading(true);
@@ -122,6 +133,11 @@ export default function HomePage() {
     }
     if (row.requiresPrescription) {
       setError('Este producto requiere receta y no se puede reservar.');
+      return;
+    }
+    const inCart = cartQuantities.get(`${row.pharmacyId}:${row.productId}`) ?? 0;
+    if (row.stock - inCart < 1) {
+      setError('Ya tienes en el carrito todo el stock disponible en esa farmacia.');
       return;
     }
     setError(null);
@@ -240,7 +256,12 @@ export default function HomePage() {
       )}
 
       {view === 'map' && rows.length > 0 ? (
-        <SearchMap rows={rows} canReserve={canReserve} onReserve={addToCart} />
+        <SearchMap
+          rows={rows}
+          canReserve={canReserve}
+          onReserve={addToCart}
+          cartQuantities={cartQuantities}
+        />
       ) : (
         <div className="card table-wrap">
           <table>
@@ -255,39 +276,52 @@ export default function HomePage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
-                <tr key={`${row.pharmacyId}-${row.productId}`}>
-                  <td>
-                    {row.productName}
-                    {row.requiresPrescription && (
-                      <span className="badge warn badge-inline">Requiere receta</span>
-                    )}
-                  </td>
-                  <td>{row.pharmacyName}</td>
-                  <td>{row.cp}</td>
-                  <td>
-                    <span className={row.stock > 0 ? 'badge ok' : 'badge warn'}>{row.stock}</span>
-                  </td>
-                  <td>{row.price.toFixed(2)} €</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn small"
-                      disabled={row.stock < 1 || row.requiresPrescription || !canReserve}
-                      title={
-                        row.requiresPrescription
-                          ? 'Este producto requiere receta'
-                          : !canReserve
-                            ? 'Solo los clientes pueden añadir al carrito'
-                            : undefined
-                      }
-                      onClick={() => addToCart(row)}
-                    >
-                      Al carrito
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {rows.map((row) => {
+                const inCart = cartQuantities.get(`${row.pharmacyId}:${row.productId}`) ?? 0;
+                const available = Math.max(0, row.stock - inCart);
+                const title = row.requiresPrescription
+                  ? 'Este producto requiere receta'
+                  : !canReserve
+                    ? 'Solo los clientes pueden añadir al carrito'
+                    : available < 1
+                      ? inCart > 0
+                        ? 'Ya tienes todo el stock disponible en el carrito'
+                        : 'Sin stock en esta farmacia'
+                      : undefined;
+
+                return (
+                  <tr key={`${row.pharmacyId}-${row.productId}`}>
+                    <td>
+                      {row.productName}
+                      {row.requiresPrescription && (
+                        <span className="badge warn badge-inline">Requiere receta</span>
+                      )}
+                    </td>
+                    <td>{row.pharmacyName}</td>
+                    <td>{row.cp}</td>
+                    <td>
+                      <span className={available > 0 ? 'badge ok' : 'badge warn'}>
+                        {available}
+                      </span>
+                      {inCart > 0 && (
+                        <span className="stock-note">{inCart} en tu carrito</span>
+                      )}
+                    </td>
+                    <td>{row.price.toFixed(2)} €</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn small"
+                        disabled={available < 1 || row.requiresPrescription || !canReserve}
+                        title={title}
+                        onClick={() => addToCart(row)}
+                      >
+                        Al carrito
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
               {rows.length === 0 && !loading && (
                 <tr>
                   <td colSpan={6} className="muted center">
